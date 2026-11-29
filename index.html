@@ -1297,7 +1297,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.29-1830';
+var APP_VER = '2569.11.29-1850';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -3411,6 +3411,7 @@ function advanceMonth(sim){
 }
 function nextMonth(){
   var gone = advanceMonth(false) || [];
+  try { var pe = (S.pageEdits || {})[ym()]; if (pe) Object.keys(pe).forEach(function(x){ if (/^a:/.test(x)) delete pe[x]; }); } catch (e) {}
   save(); render(); toast('ไปเดือน ' + monthLabel() + ' — ต่อรอบจากเดือนก่อนแล้ว' + (S.rules.autoRotate && rotAny() ? ' • วนผนวก ' + rotGroupsAll().filter(function(g){ return g.length > 1; }).map(function(g){ return g.map(function(id){ var x = list(id); return x ? x.annex.replace('ผนวก ', '').replace('.', '') : ''; }).join('→'); }).join(' | ') : '') + (gone.length ? ' • ครบกำหนดช่วยเวร: ' + gone.join(', ') : ''));
 }
 function prevMonth(){
