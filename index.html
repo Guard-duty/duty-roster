@@ -273,7 +273,8 @@ table.t tr.dim td{opacity:.5}
 .annex.cdoc.daily table.dl2 th,.annex.cdoc.daily table.dl2 td{border:1px solid #000;padding:0 3px;white-space:nowrap;line-height:1.25}
 .annex.cdoc.daily tr.we td{background:#f0f0ea}
 .annex .foot2{margin-top:10px;line-height:1.35}
-.annex .foot2 div{white-space:nowrap}
+.annex .foot2 div{white-space:normal;padding-right:3%;overflow-wrap:break-word;word-break:normal}
+.annex .endrow,.annex .foot2,.annex .c{max-width:100%;box-sizing:border-box}
 .annex.offdoc .osig2{margin:34px 0 0 50%;width:46%;text-align:center}
 .annex.offdoc .osig2 .rk{text-align:left;padding-left:8%}
 .annex.offdoc table.ofoot2{margin:46px 0 0 46%;border-collapse:collapse;font-size:1em;border:none!important;width:auto}
@@ -1308,7 +1309,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.29-2310';
+var APP_VER = '2569.11.29-2330';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -1610,6 +1611,7 @@ function compute(){
   };
   S.lists.forEach(doList);
   var LNK = {}; try { LNK = linkOverlay(out); } catch (e) {}
+  Object.keys(LNK).forEach(function(id){ var r = out[id]; if (!r) return; var cv = LNK[id].days; r.linkCovered = r.unfilled.filter(function(d){ return cv[d]; }); r.unfilled = r.unfilled.filter(function(d){ return !cv[d]; }); });
   var conflicts = [];
   Object.keys(byDayKey).forEach(function(d){
     Object.keys(byDayKey[d]).forEach(function(pk){
@@ -1735,12 +1737,12 @@ function viewRoster(){
     if (!inDays || l.active === false) { h += '<div class="d skip"><span class="num">' + d + '</span>' + (hol[d] ? '<span class="hn">' + esc(hol[d]) + '</span>' : '') + '<div class="who small">ไม่มีเวร</div></div>'; continue; }
     var pi = r.byDay[d], p = pi != null ? l.people[pi] : null;
     var isConf = p && cf.some(function(c){ return c.day === d && c.key === DE.personKey(p); });
-    cls += (pi == null ? ' unf' : '') + (ov[d] ? ' ovr' : '');
+    cls += (pi == null && !(((CACHE.link || {})[l.id] || { days: {} }).days[d]) ? ' unf' : '') + (ov[d] ? ' ovr' : '');
     h += '<div class="d ' + cls + '" data-act="editDay" data-v="' + d + '"><span class="num">' + d + '</span>' + (isConf ? '<span class="tag">⚠️</span>' : (ov[d] ? '<span class="tag">✎</span>' : '')) +
       (hol[d] ? '<span class="hn">' + esc(hol[d]) + '</span>' : '');
     if (UI.editDay === d) {
       h += '<select data-ch="override" data-v="' + d + '" autofocus><option value="">— อัตโนมัติ —</option>' + l.people.map(function(pp){ return '<option value="' + pp.id + '"' + (ov[d] === pp.id ? ' selected' : '') + '>' + esc(pShort(pp)) + '</option>'; }).join('') + '</select>';
-    } else h += '<div class="who">' + (p ? (p.helper ? '🤝 ' : '') + esc(pShort(p)) + '<br><span class="muted small">' + esc(p.surname) + '</span>' : '<b style="color:var(--accent)">ว่าง</b>') + '</div>';
+    } else h += '<div class="who">' + (p ? (p.helper ? '🤝 ' : '') + esc(pShort(p)) + '<br><span class="muted small">' + esc(p.surname) + '</span>' : (((CACHE.link || {})[l.id] || { days: {} }).days[d] ? '🔗 ' + ((CACHE.link[l.id].days[d]).map(function(x){ return esc(x.name); }).join(' + ')) + '<br><span class="muted small">นายยาม/ผช.ช่วย</span>' : '<b style="color:var(--accent)">ว่าง</b>')) + '</div>';
     h += dhCell(l, d) + '</div>';
   }
   h += '</div><div class="legend"><span><i style="background:var(--sat)"></i>วันเสาร์</span><span><i style="background:var(--sun)"></i>วันอาทิตย์</span><span><i style="background:var(--hol)"></i>วันหยุดราชการ</span><span><i style="box-shadow:inset 0 0 0 2px #6b8cc7"></i>สลับเวรด้วยมือ</span><span>⚠️ เข้าเวรซ้อนบัญชีอื่น</span></div></div>';
