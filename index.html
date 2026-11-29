@@ -543,6 +543,7 @@ html[data-cover=first] #printArea .pp.a4 .annex.offdoc:not(.p1){padding-top:13mm
 .aibx{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.aibx.off{display:block;font-size:13px;color:#777;background:#fff;border:1px dashed #d8d0f0;border-radius:9px;padding:8px 10px}.aibx .lk{border:none;background:none;color:#5b3fb0;font-weight:700;cursor:pointer;padding:0}
 .aigo{background:linear-gradient(135deg,#6b4fbb,#8a6ad8);color:#fff;border:none;font-weight:700;padding:9px 16px;border-radius:10px;box-shadow:0 2px 8px rgba(107,79,187,.3)}.aigo:disabled,.aigo[disabled]{opacity:.8!important;background:linear-gradient(135deg,#6b4fbb,#8a6ad8)!important;color:#fff!important}
 .anext{margin-top:8px}.anext summary{cursor:pointer;font-size:12.5px;color:#777;font-weight:600}
+.garimg{margin-top:10px;border:1px solid #d8d2b8;border-radius:9px;background:#fff;padding:6px}.garimg img{display:block;max-width:100%;max-height:520px;margin:0 auto;object-fit:contain}.gartb{width:100%;border-collapse:collapse;font-size:13.5px}.gartb th,.gartb td{border:1px solid #e6e2d2;padding:4px 7px;text-align:left}.gartb td.c{text-align:center;width:44px}.gardays{width:100%;padding:5px 7px;border:1px solid var(--line2);border-radius:7px;font:inherit}.gared{margin-top:10px}.gared .w{color:#a4660a;font-weight:600}
 .garc{border:2px solid #c9b98a}.gardrop{margin-top:10px}.garinfo{margin-top:10px;padding:8px 12px;border-radius:9px;background:#f6f5ee;font-size:13.5px}.garinfo .w{color:#a4660a;font-weight:600}
 .garg{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}.garg .gd{border:1px solid #e6e2d2;border-radius:8px;padding:5px 7px;background:#fff;min-height:46px}.garg .gd b{font-size:12px;color:#777}.garg .gd span{display:block;font-size:12.5px;font-weight:600;line-height:1.3}.garg .gd.we{background:#fbf6ec}.garg .gd.no{background:#fdf1ef;border-color:#f0c6bf}.garg .gd.no span{color:#c0392b}
 .garx{display:flex;align-items:center;gap:6px;cursor:pointer}.garx input{width:auto;margin:0}.garsum{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.garsum span{background:#f3f6e9;border:1px solid #dfe6cc;border-radius:999px;padding:3px 10px;font-size:13px}
@@ -1312,7 +1313,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.29-2420';
+var APP_VER = '2569.11.29-2510';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -5713,6 +5714,7 @@ function garParse(text, l){
 }
 function garFiles(files, l){
   files = Array.from(files || []); if (!files.length) return;
+  var gim = files.filter(function(f){ return /^image\//.test(f.type) || /\.(png|jpe?g|webp|bmp)$/i.test(f.name); }); if (gim.length) { garImgSet(gim[0], l); files = files.filter(function(f){ return gim.indexOf(f) < 0; }); if (!files.length) return; }
   toast('กำลังอ่านไฟล์ตารางเวร ' + l.short + '…');
   Promise.all(files.map(fileText)).then(function(R){
     var ok = R.filter(function(x){ return x.text && x.text.trim(); });
@@ -5722,6 +5724,72 @@ function garFiles(files, l){
     render(); setTimeout(function(){ var c = document.getElementById('garCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
   });
 }
+
+function garPeopleRows(l, G){
+  var seen = {}, rows = [], C = garCands(l), byKey = {}; C.forEach(function(c){ byKey[c.key] = c; });
+  var add = function(p){ if (!p || seen[p.key]) return; seen[p.key] = 1; rows.push(p); };
+  G.res.people.forEach(add);
+  Object.keys(G.res.map).forEach(function(d){ var k = G.res.map[d]; if (!seen[k] && byKey[k]) add(byKey[k]); });
+  l.people.forEach(function(p){ var k = DE.personKey(p); add({ key: k, rank: p.rank || '', name: p.name, surname: p.surname, src: 'list' }); });
+  return rows;
+}
+function garRecalc(G){
+  G.res.n = Object.keys(G.res.map).length;
+  var have = {}; Object.keys(G.res.map).forEach(function(d){ have[G.res.map[d]] = 1; });
+  G.res.people = G.res.people.filter(function(p){ return have[p.key] || p.src === 'new'; });
+}
+function garEditInit(l){
+  var F = garMap(l) || {}, C = garCands(l), byKey = {}; C.forEach(function(c){ byKey[c.key] = c; });
+  var map = {}, ppl = [], seen = {};
+  Object.keys(F).forEach(function(d){ var k = F[d]; if (!k) return; map[d] = k; if (!seen[k] && byKey[k]) { seen[k] = 1; ppl.push(byKey[k]); } });
+  UI.gar = { lid: l.id, src: 'ตารางที่ใช้อยู่ — แก้ตามใบจริง', text: '', res: { map: map, people: ppl, miss: 0, n: Object.keys(map).length } };
+}
+function garImgSet(file, l){
+  if (!file || !l) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    var im = new Image();
+    im.onload = function(){
+      var sc = Math.min(1, 1800 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+      cv.width = Math.round(im.width * sc); cv.height = Math.round(im.height * sc);
+      var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height);
+      UI.garImg = { lid: l.id, data: cv.toDataURL('image/jpeg', .88) };
+      if (!UI.gar || UI.gar.lid !== l.id) garEditInit(l);
+      UI.garBusy = false; render();
+      setTimeout(function(){ var c = document.getElementById('garCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+      toast('วางรูปใบจริงแล้ว — กด "ให้ AI อ่านรูป" หรือแก้วันตามรูปเองในช่องด้านล่าง');
+    };
+    im.src = rd.result;
+  };
+  rd.readAsDataURL(file);
+}
+function garAiRead(l){
+  var I = UI.garImg; if (!I || I.lid !== l.id) return;
+  if (!stoOn()) { toast('AI อ่านรูปใช้ได้เมื่อเปิดผ่านลิงก์ Google — ตอนนี้แก้วันตามรูปเองได้ในช่องด้านล่าง'); return; }
+  UI.garBusy = true; render();
+  var nd = DE.dim(S.y, S.m);
+  var prompt = 'อ่านตารางเวรในรูป (ใบคำสั่งเวรยามรักษาการณ์ประจำเดือน ' + DE.MONTHS_L[S.m - 1] + ') ตอบเป็นข้อความล้วน บรรทัดละ 1 คน รูปแบบ: ยศ ชื่อ สกุล แล้วตามด้วยวันที่ที่เข้าเวรทุกคอลัมน์ในแถวนั้น คั่นด้วยเว้นวรรค (วันที่ 1-' + nd + ' แปลงเลขไทยเป็นเลขอารบิก) ห้ามมีคำอธิบายอื่น ห้ามมี <<ACTION>>';
+  var tryAsk = function(n){ return sapi('aiWrite', { prompt: prompt, images: [{ mime: 'image/jpeg', data: I.data }] }).catch(function(e){ if (n > 0) return new Promise(function(r){ setTimeout(r, 2000); }).then(function(){ return tryAsk(n - 1); }); throw e; }); };
+  tryAsk(2).then(function(j){
+    var txt = String(j.text || '').replace(/<<ACTION>>[\s\S]*?<<END>>/g, '').trim();
+    UI.garBusy = false; UI.gar = { lid: l.id, src: 'อ่านจากรูปด้วย AI', text: txt, res: garParse(txt, l) };
+    render(); toast('AI อ่านได้ ' + UI.gar.res.n + ' วัน — ตรวจเทียบกับรูปแล้วแก้ในช่องวันที่ของแต่ละคน');
+  }).catch(function(e){ UI.garBusy = false; render(); toast('AI อ่านรูปไม่สำเร็จ: ' + e.message + ' — แก้วันตามรูปเองได้ในช่องด้านล่าง'); });
+}
+function garEditHtml(l, G){
+  var nd = DE.dim(S.y, S.m), rows = garPeopleRows(l, G), days = {};
+  Object.keys(G.res.map).forEach(function(d){ var k = G.res.map[d]; (days[k] = days[k] || []).push(+d); });
+  var h = '<div class="gared"><div class="small muted" style="margin-bottom:6px">✏️ แก้วันเข้าเวรของแต่ละคนให้ตรงใบจริง (พิมพ์วันที่คั่นด้วยจุลภาค เช่น 1,14,27) — ค่าตอบแทนคิดตามวันที่ใส่ตรงนี้ • ถ้าวันซ้ำกับคนอื่น วันนั้นจะย้ายมาที่คนนี้</div>' +
+    '<table class="gartb"><thead><tr><th>ยศ ชื่อ สกุล</th><th>วันที่เข้าเวร</th><th>วัน</th></tr></thead><tbody>';
+  rows.forEach(function(p){
+    var ds = (days[p.key] || []).sort(function(a, b){ return a - b; });
+    h += '<tr><td>' + esc((p.rank ? p.rank + ' ' : '') + p.name + ' ' + p.surname) + (p.src === 'new' ? ' <span class="w">ใหม่</span>' : '') + '</td><td><input class="gardays" data-ch="garDays" data-v="' + esc(p.key) + '" value="' + ds.join(',') + '" placeholder="—"></td><td class="c"><b>' + ds.length + '</b></td></tr>';
+  });
+  var un = []; for (var d = 1; d <= nd; d++) if (!G.res.map[d]) un.push(d);
+  h += '</tbody></table><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input id="garAddIn" placeholder="เพิ่มคน: ยศ ชื่อ สกุล" style="flex:1;min-width:180px;padding:6px 8px;border:1px solid var(--line2);border-radius:8px;font:inherit"><button class="btn sm" data-act="garAddP" data-v="' + l.id + '">➕ เพิ่มคน</button></div>' +
+    '<div class="small" style="margin-top:6px">' + (un.length ? '<span class="w">วันที่ยังไม่มีชื่อ: ' + un.join(', ') + '</span>' : '✅ ครบทุกวัน') + '</div></div>';
+  return h;
+}
 function garMap(l){ return ((S.fixed || {})[ym()] || {})[l.id] || null; }
 function garageCard(l){
   var nd = DE.dim(S.y, S.m), F = garMap(l), have = F ? Object.keys(F).length : 0, G = UI.gar && UI.gar.lid === l.id ? UI.gar : null;
@@ -5729,9 +5797,12 @@ function garageCard(l){
   var nm = function(k){ var c = byKey[k]; return c ? (c.rank ? c.rank + ' ' : '') + c.name : '?'; };
   var h = '<div class="card garc" id="garCard"><div class="hx"><h2 style="margin:0">🚗 ตารางเวร' + esc(l.short) + ' — หน่วยจัดเวรเอง<small>ระบบไม่จัดเวรบัญชีนี้ • นำเข้าตารางจากใบที่' + esc(l.short) + 'ส่งมา แล้วระบบทำใบค่าตอบแทนให้</small></h2>' +
     '<span class="pill ' + (have ? 'ok' : 'warn') + '">' + (have ? 'นำเข้าแล้ว ' + have + ' วัน' : 'ยังไม่นำเข้า') + '</span></div>';
+  var GI = UI.garImg && UI.garImg.lid === l.id ? UI.garImg : null;
+  if (GI) h += '<div class="garimg"><div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap"><b class="small">🖼️ ใบจริง (ใช้เทียบ)</b><button class="btn sm pri" data-act="garAi" data-v="' + l.id + '"' + (UI.garBusy ? ' disabled' : '') + '>' + (UI.garBusy ? '⏳ AI กำลังอ่าน…' : '🤖 ให้ AI อ่านรูป') + '</button><button class="btn sm" data-act="garImgDel">ลบรูป</button></div><img src="' + GI.data + '" alt="ใบจริง"></div>';
   if (!G) {
-    h += '<label class="drop gardrop">📂 <b>ลากไฟล์ตารางเวร' + esc(l.short) + 'มาวางที่นี่</b> หรือคลิกเพื่อเลือกไฟล์<input type="file" multiple data-ch="garFile" accept=".doc,.docx,.xlsx,.csv,.txt" hidden>' +
-      '<div class="small muted">Word (.doc/.docx) Excel (.xlsx) .csv .txt — ระบบอ่านวันที่และรายชื่อให้ แล้วแสดงให้ตรวจก่อนใช้</div></label>' +
+    h += '<label class="drop gardrop">📂 <b>ลากไฟล์ตารางเวร' + esc(l.short) + 'มาวางที่นี่</b> หรือคลิกเพื่อเลือกไฟล์<input type="file" multiple data-ch="garFile" accept=".doc,.docx,.xlsx,.csv,.txt,image/*" hidden>' +
+      '<div class="small muted">Word (.doc/.docx) Excel (.xlsx) .csv .txt หรือ <b>รูปใบจริง</b> (กด Ctrl+V วางรูปได้เลย) — ระบบอ่านวันที่และรายชื่อให้ แล้วแสดงให้ตรวจก่อนใช้</div></label>' +
+      (have ? '' : '<div class="row" style="margin-top:8px"><button class="btn sm pri" data-act="garEdit" data-v="' + l.id + '">✏️ กรอกวันเองตามใบจริง</button></div>') +
       '<details class="anext" style="margin-top:8px"><summary>หรือพิมพ์/วางข้อความตาราง (เช่น "1 ส.อ. สมชาย ใจดี" บรรทัดละวัน)</summary><textarea id="garTxt" rows="5" style="width:100%;margin-top:6px;padding:8px;border:1px solid var(--line2);border-radius:8px;font:inherit" placeholder="1 ส.อ. สมชาย ใจดี\n2 จ.ส.อ. ประยุทธ มั่นคง\n..."></textarea><button class="btn sm pri" data-act="garPaste" data-v="' + l.id + '" style="margin-top:6px">อ่านข้อความ</button></details>';
   } else {
     var R = G.res, nNew = R.people.filter(function(p){ return p.src === 'new'; }).length, nOut = R.people.filter(function(p){ return p.src !== 'list' && p.src !== 'new'; }).length;
@@ -5739,13 +5810,14 @@ function garageCard(l){
     var cache = {}; R.people.forEach(function(p){ cache[p.key] = p; });
     h += '<div class="garg">' + Array.from({ length: nd }, function(_, i){ var d = i + 1, k = R.map[d], w = DE.wday(S.y, S.m, d), p = k && (cache[k] || byKey[k]);
       return '<div class="gd' + (w === 0 || w === 6 || CACHE.hol[d] ? ' we' : '') + (k ? '' : ' no') + '"><b>' + d + '</b><span>' + (p ? esc((p.rank ? p.rank + ' ' : '') + p.name) : '—') + '</span></div>'; }).join('') + '</div>';
+    h += garEditHtml(l, G);
     h += '<div class="row" style="margin-top:10px;justify-content:flex-end;gap:8px"><button class="btn" data-act="garCancel">ยกเลิก</button><button class="btn pri" data-act="garApply" data-v="' + l.id + '"' + (R.n ? '' : ' disabled') + '>✅ ใช้ตารางนี้ทำใบค่าตอบแทน</button></div>';
     if (!R.n) h += '<div class="ci warn" style="margin-top:8px">อ่านวันที่/รายชื่อจากไฟล์ไม่ได้ — ลองวางข้อความในรูปแบบ "วันที่ ยศ ชื่อ สกุล" บรรทัดละวัน</div>';
   }
   if (have && !G) {
     var cnt = {}; Object.keys(F).forEach(function(d){ cnt[F[d]] = (cnt[F[d]] || 0) + 1; });
     h += '<div class="garsum">' + Object.keys(cnt).map(function(k){ return '<span>' + esc(nm(k)) + ' <b>' + cnt[k] + '</b> วัน</span>'; }).join('') + '</div>' +
-      '<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="preview" data-v="pay">🧾 ดูใบค่าตอบแทน</button><button class="btn sm red" data-act="garClear" data-v="' + l.id + '">ล้างตารางเดือนนี้</button><span class="small muted">แก้รายวัน: กดที่วันในปฏิทินด้านบน</span></div>';
+      '<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="preview" data-v="pay">🧾 ดูใบค่าตอบแทน</button><button class="btn sm pri" data-act="garEdit" data-v="' + l.id + '">✏️ แก้วันตามใบจริง</button><button class="btn sm red" data-act="garClear" data-v="' + l.id + '">ล้างตารางเดือนนี้</button><span class="small muted">แก้รายวัน: กดที่วันในปฏิทินด้านบน</span></div>';
   }
   h += '<div class="small muted" style="margin-top:8px"><label class="garx"><input type="checkbox" data-ch="garExt" data-v="' + l.id + '" checked> บัญชีนี้หน่วยจัดเวรมาเอง (เอาติ๊กออก = ให้ระบบจัดเวรวนตามรายชื่อเหมือนบัญชีอื่น)</label></div>';
   return h + '</div>';
@@ -5755,15 +5827,32 @@ function garApply(lid){
   var R = G.res, k = ym();
   R.people.forEach(function(p){ if (!l.people.some(function(x){ return DE.personKey(x) === p.key; })) l.people.push({ id: uid('p'), rank: p.rank, name: p.name, surname: p.surname, note: '' }); });
   S.fixed = S.fixed || {}; S.fixed[k] = S.fixed[k] || {}; S.fixed[k][l.id] = Object.assign({}, R.map);
-  UI.gar = null; save(); render(); toast('ใช้ตารางเวร' + l.short + ' ' + R.n + ' วันแล้ว — ใบค่าตอบแทนพร้อม');
+  UI.gar = null; UI.garImg = null; save(); render(); toast('ใช้ตารางเวร' + l.short + ' ' + R.n + ' วันแล้ว — ใบค่าตอบแทนพร้อม');
 }
 var GAR_ACT = {
+  garEdit: function(t){ var l = list(t.dataset.v); if (l) { garEditInit(l); render(); } },
+  garAi: function(t){ var l = list(t.dataset.v); if (l) garAiRead(l); },
+  garImgDel: function(){ UI.garImg = null; render(); },
+  garAddP: function(t){
+    var l = list(t.dataset.v), G = UI.gar, v = ((document.getElementById('garAddIn') || {}).value || '').trim(); if (!l || !G || !v) { toast('พิมพ์ ยศ ชื่อ สกุล ก่อน'); return; }
+    var nl = DE.norm(v), hit = garCands(l).filter(function(c){ return nl.indexOf(c.nn) >= 0 && nl.indexOf(c.ns) >= 0; })[0];
+    if (!hit) { var RK = new RegExp('(' + RANKS.slice().sort(function(a, b){ return b.length - a.length; }).map(function(r){ return r.replace(/\./g, '\\.'); }).join('|') + ')?\\s*([\\u0E00-\\u0E7F]{2,})\\s+([\\u0E00-\\u0E7F]{2,})'), m = RK.exec(v); if (m) hit = { key: DE.personKey({ name: m[2], surname: m[3] }), rank: m[1] || '', name: m[2], surname: m[3], src: 'new' }; }
+    if (!hit) { toast('อ่านชื่อไม่ได้ — พิมพ์เป็น "ยศ ชื่อ สกุล"'); return; }
+    if (!G.res.people.some(function(p){ return p.key === hit.key; })) G.res.people.push(hit);
+    render();
+  },
   garApply: function(t){ garApply(t.dataset.v); },
   garCancel: function(){ UI.gar = null; render(); },
   garPaste: function(t){ var l = list(t.dataset.v), v = (document.getElementById('garTxt') || {}).value || ''; if (!v.trim()) { toast('วางข้อความก่อน'); return; } UI.gar = { lid: l.id, src: 'ข้อความที่วาง', text: v, res: garParse(v, l) }; render(); },
   garClear: function(t){ var l = list(t.dataset.v); showConfirm('ล้างตารางเวร' + l.short + ' ของเดือนนี้?', function(){ var F = (S.fixed || {})[ym()]; if (F) { F[l.id] = {}; } save(); render(); }); }
 };
 var GAR_CH = {
+  garDays: function(t){
+    var G = UI.gar; if (!G) return; var nd = DE.dim(S.y, S.m), k = t.dataset.v, M = G.res.map;
+    Object.keys(M).forEach(function(d){ if (M[d] === k) delete M[d]; });
+    var seen = {}; (DE.toAr(t.value).match(/\d+/g) || []).map(Number).forEach(function(d){ if (d >= 1 && d <= nd && !seen[d]) { seen[d] = 1; M[d] = k; } });
+    garRecalc(G); render();
+  },
   garFile: function(t){ var l = list(UI.listId); if (l) garFiles(t.files, l); t.value = ''; },
   garExt: function(t){ var l = list(t.dataset.v); if (!t.checked) { render(); showConfirm('ให้ระบบจัดเวร ' + l.short + ' เองแบบวนรายชื่อ?', function(){ l.external = false; save(); render(); }); } }
 };
@@ -6523,6 +6612,10 @@ function chImgAdd(files){
     rd.readAsDataURL(f);
   });
 }
+document.addEventListener('paste', function(e){
+  try { if (UI.tab !== 'roster' || (e.target && e.target.id === 'chatIn')) return; var l = list(UI.listId); if (!l || !l.external) return;
+    var it = Array.from((e.clipboardData || {}).items || []).filter(function(x){ return x.kind === 'file' && /^image\//.test(x.type); }); if (!it.length) return; e.preventDefault(); garImgSet(it[0].getAsFile(), l); } catch (x) {}
+});
 function chBind(){
   var p = document.querySelector('.chp'); if (!p || p._b) return; p._b = 1;
   p.addEventListener('dragover', function(e){ e.preventDefault(); e.stopPropagation(); p.classList.add('drag'); });
