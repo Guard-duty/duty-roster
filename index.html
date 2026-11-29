@@ -278,8 +278,12 @@ table.t tr.dim td{opacity:.5}
 .annex.offdoc table.ofoot2 .dd{display:inline-block;min-width:1.3cm;text-align:right;padding-right:.4cm}
 .annex.offdoc .pno{margin-bottom:10px}
 .paper.a4{padding:25mm 20mm 20mm 30mm!important;height:297mm;min-height:297mm;overflow:hidden}
-.paper.a4 .annex.offdoc{padding:0}
-@media print{#printArea .pp.a4 .annex.offdoc{padding:13mm 8mm 0 14mm}}
+.paper.a4 .annex.offdoc{padding:var(--cv,0mm) 0 0 0}
+html[data-cover=first] .paper.a4 .annex.offdoc:not(.p1){padding-top:0}
+.coverbox{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border:1px dashed #b9b392;border-radius:8px;background:#faf7ea}
+.coverbox input[type=number]{width:70px}
+@media print{#printArea .pp.a4 .annex.offdoc{padding:calc(13mm + var(--cv,0mm)) 8mm 0 14mm}
+html[data-cover=first] #printArea .pp.a4 .annex.offdoc:not(.p1){padding-top:13mm}}
 .annex.offdoc p.op{break-inside:avoid}
 .annex.offdoc table.ofoot2 td{border:none!important}
 .annex.offdoc table.ofoot2 td{border:none;padding:4px 0;white-space:nowrap}
@@ -1293,7 +1297,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.29-1730';
+var APP_VER = '2569.11.29-1830';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -1560,6 +1564,7 @@ function unitShow(){ return unitIsFull() ? unitFullName() : S.unit; }
 var UNIT_ACT = { unitTog: function(){ try { localStorage.setItem('unitFull', unitIsFull() ? '0' : '1'); } catch (e) {} render(); } };
 var TABS = [['home', 'ภาพรวม'], ['roster', 'ตารางเวร'], ['exempt', 'งดเวร'], ['docs', 'คำสั่ง / หนังสือ'], ['claim', 'ชุดเบิกเผชิญเหตุ'], ['pay', 'ค่าตอบแทนเวร'], ['print', 'พิมพ์ส่งเซ็น'], ['archive', 'คลังฉบับ'], ['setup', 'รายชื่อ & ตั้งค่า'], ['install', 'ติดตั้งระบบ']];
 function render(){
+  try { applyCover(); } catch (e) {}
   if (UI.sim) return;
   try { if (!UI._rs) { UI._rs = 1; rankSyncRun(); UI._rs = 0; } } catch (e) { UI._rs = 0; }
   try { renderInner(); UI._good = _snap; }
@@ -1770,7 +1775,8 @@ function viewSetup(){
     '<label class="chk"><input type="checkbox" data-ch="rule" data-f="passConfirm"' + (S.rules.passConfirm !== false ? ' checked' : '') + '> สิทธิ์งดเวรวันหยุด: แจ้งให้ทราบก่อน งดจริงเมื่อกดยืนยัน (ไม่ลงหมายเหตุจนกว่าจะยืนยัน)</label>' +
     '<label class="chk"><input type="checkbox" data-ch="rule" data-f="rotateTop"' + (S.rules.rotateTop ? ' checked' : '') + '> ตอนพิมพ์ ให้คนเริ่มเวรอยู่บรรทัดแรก</label>' +
     '<label class="chk"><input type="checkbox" data-ch="rule" data-f="absentBottom"' + (S.rules.absentBottom ? ' checked' : '') + '> ตอนพิมพ์ ย้ายคนที่งดทั้งเดือนไปท้ายบัญชี</label>' +
-    '<label class="chk"><input type="checkbox" data-ch="rule" data-f="thaiDigits"' + (S.rules.thaiDigits ? ' checked' : '') + '> ใช้เลขไทยในช่องวันที่</label></div></div>';
+    '<label class="chk"><input type="checkbox" data-ch="rule" data-f="thaiDigits"' + (S.rules.thaiDigits ? ' checked' : '') + '> ใช้เลขไทยในช่องวันที่</label></div>' +
+    '<div class="coverbox"><b>📎 ที่คลุมเย็บหัวกระดาษ (มุมกระดาษสำหรับพิมพ์)</b> เว้นขอบบนเพิ่ม <input type="number" min="0" max="100" step="1" data-ch="coverTop" value="' + coverMm() + '"> มม. <select data-ch="coverFirst"><option value="all"' + (S.rules.coverFirst ? '' : ' selected') + '>ทุกหน้า</option><option value="first"' + (S.rules.coverFirst ? ' selected' : '') + '>เฉพาะหน้าแรก</option></select> <span class="muted small">ใช้กับเอกสารคำสั่ง/บันทึก ขนาด A4 — เนื้อหาจะเลื่อนลง ครุฑไม่โดนปกบัง และแบ่งหน้าให้ใหม่อัตโนมัติ (0 = ไม่เว้นเพิ่ม)</span></div></div>';
   // rotation groups
   h += '<div class="card"><h2>วนสถานที่เข้าเวร <small>ย้ายรายชื่อทั้งชุดไปบัญชีถัดไปในกลุ่ม (บัญชี/ผนวกยังอยู่ที่เดิม คนย้ายไป) • ตั้งได้หลายกลุ่ม</small></h2>' + rotEditor() + '</div>';
   // signers
@@ -2550,7 +2556,10 @@ function docFoot(){ S.docs.foot = S.docs.foot || [{ who: 'ร.ท.', act: 'ร�
 /* A4 pagination for official documents (เหมือน Word: เลขหน้า -๒- ด้านบน) */
 var PX_MM = null;
 function pxmm(){ if (PX_MM) return PX_MM; var d = document.createElement('div'); d.style.cssText = 'position:absolute;left:-9999px;top:0;height:100mm;width:10px'; document.body.appendChild(d); PX_MM = d.offsetHeight / 100 || 3.78; d.remove(); return PX_MM; }
+function coverMm(){ var v = parseFloat(S.rules && S.rules.coverTop); return isFinite(v) && v > 0 ? Math.min(v, 100) : 0; }
+function applyCover(){ var r = document.documentElement; r.style.setProperty('--cv', coverMm() + 'mm'); r.setAttribute('data-cover', S.rules && S.rules.coverFirst ? 'first' : 'all'); }
 function paginate(blocks){
+  applyCover(); var cv = coverMm(), cvAll = !(S.rules && S.rules.coverFirst);
   // content box = A4 minus official margins (top 25, bottom 20, left 30, right 20 mm)
   var mm = pxmm(), limit = 252 * mm, pnoH = 9 * mm;
   var box = document.createElement('div');
@@ -2560,12 +2569,12 @@ function paginate(blocks){
   var pages = [[]], used = 0;
   blocks.forEach(function(b){
     box.innerHTML = b; var h = box.scrollHeight;
-    var cap = limit - (pages.length > 1 ? pnoH : 0);
+    var cap = limit - (pages.length > 1 ? pnoH : 0) - (cv && (cvAll || pages.length === 1) ? cv * mm : 0);
     if (used + h > cap && pages[pages.length - 1].length) { pages.push([]); used = 0; }
     pages[pages.length - 1].push(b); used += h;
   });
   box.remove();
-  return pages.map(function(bl, i){ return '<div class="annex offdoc">' + (i ? '<div class="c pno">-' + th(i + 1) + '-</div>' : '') + bl.join('') + '</div>'; });
+  return pages.map(function(bl, i){ return '<div class="annex offdoc' + (i ? '' : ' p1') + '">' + (i ? '<div class="c pno">-' + th(i + 1) + '-</div>' : '') + bl.join('') + '</div>'; });
 }
 function orderBlocks(v, c, copy){
   var O = DOCTXT.order, bl = [];
@@ -6636,6 +6645,8 @@ var CH = {
   pf: function(t){ list(UI.setListId).people[+t.dataset.v][t.dataset.f] = t.value.trim(); save(); render(); },
   g: function(t){ S[t.dataset.f] = t.value; save(); render(); },
   rule: function(t){ S.rules[t.dataset.f] = t.checked; save(); render(); },
+  coverTop: function(t){ var v = parseFloat(t.value); S.rules.coverTop = isFinite(v) && v > 0 ? Math.min(v, 100) : 0; save(); render(); },
+  coverFirst: function(t){ S.rules.coverFirst = t.value === 'first'; save(); render(); },
   hol: function(t){ var def = DE.holidaysFor(S.y, S.m), cur = holidays(), o = {};
     DE.toAr(t.value).split(/[,\s]+/).map(Number).filter(function(d){ return d >= 1 && d <= 31; }).forEach(function(d){ o[d] = cur[d] || def[d] || 'วันหยุดราชการ'; });
     S.holidays[ym()] = o; save(); render(); },
