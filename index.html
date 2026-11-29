@@ -189,6 +189,7 @@ table.t tr.dim td{opacity:.5}
 .annex.cdoc.evi table.ev{border:1px solid #000;margin-top:6px}
 .annex.cdoc.evi table.ev th,.annex.cdoc.evi table.ev td{border:1px solid #000;padding:1px 3px;vertical-align:middle}
 .annex.cdoc.evi .dn{width:5.2mm;text-align:center;padding:0}
+.annex.cdoc.evi td.nmc{white-space:nowrap;line-height:1.25;padding:1px 4px}
 .annex.cdoc.evi td.nm2{white-space:nowrap;border-right:none}
 .annex.cdoc.evi td.sn2{white-space:nowrap;border-left:none}
 .annex.cdoc.evi tbody tr td{height:6.5mm}
@@ -1313,7 +1314,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.29-2640';
+var APP_VER = '2569.11.29-2700';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -2382,11 +2383,12 @@ function cm(){ var k = ym(); S.claim.m[k] = S.claim.m[k] || { orderNo: '', order
 function fyBE(){ return be(S.y) + (S.m >= 10 ? 1 : 0); }
 function arShort(y, m){ return DE.MONTHS_S[m - 1] + ' ' + String(be(y)).slice(2); }
 function splitName(t){ var p = DE.parsePersonLine(String(t || '').replace(/\s+/g, ' ')); return { rn: (p.rank ? p.rank + ' ' : '') + p.name, sn: p.surname, full: String(t || '').trim() }; }
+function claimDaysOf(p, i){ var o = (((S.claim.days || {})[ym()] || {})[p.id]); if (o) return (i === 0 ? o.a : o.b) || []; return claimDays(i); }
 function claimDays(i){ var n = DE.dim(S.y, S.m), out = []; for (var d = 1; d <= n; d++) if ((d % 2 === 1) === (i === 0)) out.push(d); return out; }
 function claimCalc(){
   var n = DE.dim(S.y, S.m), rows = [], total = 0;
   S.claim.posts.forEach(function(p){
-    var people = [p.a, p.b].map(function(nm, i){ var ds = claimDays(i); return { nm: nm, days: ds, amt: nm ? ds.length * (+p.rate || 0) : 0 }; });
+    var people = [p.a, p.b].map(function(nm, i){ var ds = claimDaysOf(p, i); return { nm: nm, days: ds, amt: nm ? ds.length * (+p.rate || 0) : 0 }; });
     var amt = people.reduce(function(a, x){ return a + x.amt; }, 0);
     rows.push({ post: p, people: people, amt: amt, full: n * (+p.rate || 0) }); total += amt;
   });
@@ -2458,14 +2460,14 @@ function claimEvidenceHtml(r){
   var n = DE.dim(S.y, S.m), cols = Math.max(15, n - 15), M = arShort(S.y, S.m), last = n + ' ' + M;
   var h = '<div class="annex cdoc evi"><div class="c" style="font-size:1.08em;margin-top:6mm">หลักฐานการจ่ายเงินค่าตอบแทนให้ผู้ปฏิบัติหน้าที่เผชิญเหตุการณ์ซึ่งปฏิบัติงานนอกเวลาราชการ</div>' +
     '<div class="c" style="font-size:1.08em;margin:4px 0 8px">ส่วนราชการ&nbsp; ' + esc(r.post.label) + '&nbsp; ประจำเดือน&nbsp; ' + esc(DE.MONTHS_S[S.m - 1]) + ' พ.ศ. ' + be(S.y) + '</div>';
-  h += '<table class="ev"><thead><tr><th rowspan="3" style="width:6%">ลำดับที่</th><th rowspan="3" style="width:15%">ยศ - ชื่อ - สกุล</th><th rowspan="3" style="width:6%">เดือน/ปี</th><th colspan="' + cols + '">วันที่ปฏิบัติหน้าที่เผชิญเหตุการณ์</th><th rowspan="3" style="width:7%">อัตรา<br>ค่าตอบแทน</th><th rowspan="3" style="width:5%">จำนวนวัน</th><th rowspan="3" style="width:5.5%">จำนวนเงิน</th><th rowspan="3" style="width:7%">วัน/เดือน/ปี<br>ที่รับเงิน</th><th rowspan="3" style="width:9%">ลายมือชื่อผู้รับเงิน</th><th rowspan="3" style="width:7%">หมายเหตุ</th></tr>';
+  h += '<table class="ev"><thead><tr><th rowspan="3" style="width:6%">ลำดับที่</th><th rowspan="3" style="width:17%">ยศ - ชื่อ - สกุล</th><th rowspan="3" style="width:6%">เดือน/ปี</th><th colspan="' + cols + '">วันที่ปฏิบัติหน้าที่เผชิญเหตุการณ์</th><th rowspan="3" style="width:7%">อัตรา<br>ค่าตอบแทน</th><th rowspan="3" style="width:5%">จำนวนวัน</th><th rowspan="3" style="width:5.5%">จำนวนเงิน</th><th rowspan="3" style="width:7%">วัน/เดือน/ปี<br>ที่รับเงิน</th><th rowspan="3" style="width:9%">ลายมือชื่อผู้รับเงิน</th><th rowspan="3" style="width:7%">หมายเหตุ</th></tr>';
   h += '<tr>' + Array.from({ length: cols }, function(_, i){ return '<th class="dn">' + (i < 15 ? i + 1 : '-') + '</th>'; }).join('') + '</tr>';
   h += '<tr>' + Array.from({ length: cols }, function(_, i){ var d = 16 + i; return '<th class="dn">' + (d <= n ? d : '-') + '</th>'; }).join('') + '</tr></thead><tbody>';
   r.people.forEach(function(x, i){
     var set = {}; x.days.forEach(function(d){ set[d] = 1; });
     var top = Array.from({ length: cols }, function(_, j){ return '<td class="dn">' + (x.nm && j < 15 && set[j + 1] ? '/' : '') + '</td>'; }).join('');
     var bot = Array.from({ length: cols }, function(_, j){ var d = 16 + j; return '<td class="dn">' + (x.nm && set[d] ? '/' : '') + '</td>'; }).join('');
-    h += '<tr><td rowspan="2" class="c">' + (i + 1) + '</td><td rowspan="2" class="c">' + (x.nm ? esc(x.nm) : '<i class="wait">รอรายชื่อ</i>') + '</td><td rowspan="2" class="c">' + esc(M) + '</td>' + top +
+    h += '<tr><td rowspan="2" class="c">' + (i + 1) + '</td><td rowspan="2" class="c nmc">' + (x.nm ? (function(q){ return esc(q.rn) + '<br>' + esc(q.sn); })(splitName(x.nm)) : '<i class="wait">รอรายชื่อ</i>') + '</td><td rowspan="2" class="c">' + esc(M) + '</td>' + top +
       '<td rowspan="2" class="c">' + r.post.rate + '</td><td rowspan="2" class="c">' + (x.nm ? x.days.length : '') + '</td><td rowspan="2" class="c">' + (x.nm ? fmt2(x.amt) : '') + '</td><td rowspan="2" class="c">' + esc(last) + '</td><td rowspan="2"></td><td rowspan="2"></td></tr><tr>' + bot + '</tr>';
   });
   var colsBefore = 3 + cols + 2;
@@ -2480,7 +2482,7 @@ function claimEvidenceHtml(r){
 /* ④ บัญชีรายชื่อ (ผนวก) */
 function claimOrderDate(){ return ordDateTxt(); }
 function claimAnnexHtml(r){
-  var m = cm(), n = DE.dim(S.y, S.m), cols = Math.ceil(n / 2), sg = S.signers[0] || {};
+  var m = cm(), n = DE.dim(S.y, S.m), cols = Math.max(1, Math.max.apply(null, r.people.map(function(x){ return x.days.length; }).concat([Math.ceil(n / 2)]))), sg = S.signers[0] || {};
   var h = '<div class="annex"><div class="c hd">' + esc(r.post.annex) + '</div><div class="c hd">บัญชีรายชื่อ ' + esc(r.post.title) + ' ' + esc(S.unit) + ' ประจำเดือน ' + esc(thShort(S.y, S.m)) + '</div>' +
     '<div class="c hd">ประกอบคำสั่ง ' + esc(S.unit) + ' ที่ ' + esc(ordNoTxt(10)) + '/' + th(be(prevYM(S.y, S.m)[0])) + '  ลง ' + esc(claimOrderDate()) + '</div>';
   h += '<table style="margin-top:14px"><thead><tr><th colspan="' + cols + '">วันปฏิบัติหน้าที่</th><th colspan="2">ยศ - ชื่อ</th><th style="width:16%">หมายเหตุ</th></tr></thead><tbody>';
@@ -2563,6 +2565,70 @@ function exportClaimXls(){
   x += '</Workbook>';
   download('ชุดเบิกเผชิญเหตุ_' + mTag() + '.xls', 'application/vnd.ms-excel', x);
 }
+
+function clmDaysMap(){ S.claim.days = S.claim.days || {}; var k = ym(); return (S.claim.days[k] = S.claim.days[k] || {}); }
+function clmPostOf(line){
+  var nl = DE.norm(line), best = null, bl = 0;
+  S.claim.posts.forEach(function(p){ [p.annex, p.label, p.title].forEach(function(t){ var q = DE.norm(t || ''); if (q && q.length > bl && nl.indexOf(q) >= 0) { best = p.id; bl = q.length; } }); });
+  return best;
+}
+function clmAutoPost(key){
+  var hit = null;
+  S.lists.forEach(function(l){ if (hit) return; if (l.people.some(function(p){ return DE.personKey(p) === key; })) { var q = S.claim.posts.find(function(p){ return DE.norm(p.annex) === DE.norm(l.annex || ''); }); if (q) hit = q.id; } });
+  return hit || '';
+}
+function clmParse(text){
+  var rows = [], cur = '', dummy = { people: [] }, idx = {};
+  String(text || '').split('\n').forEach(function(line){
+    var r = garParse(line, dummy), pid = clmPostOf(line);
+    if (r.people.length === 1 && r.n > 0) {
+      var p = r.people[0], days = Object.keys(r.map).map(Number).sort(function(a, b){ return a - b; }), post = pid || cur || clmAutoPost(p.key), k = p.key + '@' + post;
+      if (pid) cur = pid;
+      if (idx[k] != null) { var o = rows[idx[k]]; days.forEach(function(d){ if (o.days.indexOf(d) < 0) o.days.push(d); }); o.days.sort(function(a, b){ return a - b; }); }
+      else { idx[k] = rows.length; rows.push({ key: p.key, rank: p.rank || '', name: p.name, surname: p.surname, days: days, post: post }); }
+    } else if (pid && !r.people.length) cur = pid;
+  });
+  return rows;
+}
+function clmFiles(files){
+  files = Array.from(files || []); if (!files.length) return;
+  toast('กำลังอ่านไฟล์…');
+  Promise.all(files.map(fileText)).then(function(R){
+    var ok = R.filter(function(x){ return x.text && x.text.trim(); });
+    if (!ok.length) { toast(R.map(function(x){ return x.name + ': ' + (x.skip || 'อ่านไม่ได้'); }).join(' • ')); return; }
+    var txt = ok.map(function(x){ return x.text; }).join('\n');
+    UI.clm = { src: ok.map(function(x){ return x.name; }).join(', '), rows: clmParse(txt) }; render();
+  });
+}
+function clmCardHtml(){
+  var G = UI.clm, h = '<div class="card garc" id="clmCard"><div class="hx"><h2 style="margin:0">📥 นำเข้ารายชื่อ + วันเวรจากไฟล์<small>ระบบจะใส่ชื่อและวันที่เข้าเวรลงทุกหน้า (หลักฐานการจ่ายเงิน • บัญชีรายชื่อ • ยอดเงิน • บันทึก ฝงป.) ให้เอง</small></h2></div>';
+  if (!G) {
+    h += '<label class="drop gardrop">📂 <b>ลากไฟล์รายชื่อมาวางที่นี่</b> หรือคลิกเพื่อเลือกไฟล์<input type="file" multiple data-ch="clmFile" accept=".doc,.docx,.xlsx,.csv,.txt" hidden><div class="small muted">Word / Excel / .csv / .txt — บรรทัดละคน: "ยศ ชื่อ สกุล วันที่ ๑ ๓ ๕ …" (ใส่หัวข้อ เช่น "ผนวก ช." แยกหน้าที่ได้ ถ้าไม่ใส่ระบบดูจากบัญชีที่คนนั้นอยู่)</div></label>' +
+      '<details class="anext" style="margin-top:8px"><summary>หรือพิมพ์/วางข้อความ</summary><textarea id="clmTxt" rows="6" style="width:100%;margin-top:6px;padding:8px;border:1px solid var(--line2);border-radius:8px;font:inherit" placeholder="ผนวก ช.\nจ.ส.อ. ณัฐวรรณวัฒน์ นักดนตรี 1 3 5 7 9\nจ.ส.อ. อภิวัฒน์ สีทองทุม 2 4 6 8 10"></textarea><div class="row" style="margin-top:6px"><button class="btn sm pri" data-act="clmPaste">อ่านข้อความนี้</button></div></details>';
+    var ov = clmDaysMap(), nOv = Object.keys(ov).length;
+    if (nOv) h += '<div class="small" style="margin-top:8px">มีวันเวรที่นำเข้าไว้แล้ว ' + nOv + ' หน้าที่ <button class="btn sm red" data-act="clmReset">คืนค่า คี่/คู่</button></div>';
+  } else {
+    var opts = function(sel){ return '<option value="">— ไม่ใช้ —</option>' + S.claim.posts.map(function(p){ return '<option value="' + p.id + '"' + (p.id === sel ? ' selected' : '') + '>' + esc(p.annex + ' ' + p.label) + '</option>'; }).join(''); };
+    h += '<div class="garinfo">📄 ' + esc(G.src) + ' — อ่านได้ <b>' + G.rows.length + '</b> คน • ตรวจ/แก้หน้าที่และวันก่อนกดใช้</div>' +
+      '<table class="gartb" style="margin-top:8px"><thead><tr><th>ยศ ชื่อ สกุล</th><th>หน้าที่</th><th>วันที่เข้าเวร</th><th>วัน</th></tr></thead><tbody>' +
+      G.rows.map(function(x, i){ return '<tr><td>' + esc((x.rank ? x.rank + ' ' : '') + x.name + ' ' + x.surname) + '</td><td><select data-ch="clmPost" data-v="' + i + '" style="width:100%' + (x.post ? '' : ';background:#fff7e6') + '">' + opts(x.post) + '</select></td><td><input class="gardays" data-ch="clmDays" data-v="' + i + '" value="' + x.days.join(',') + '"></td><td class="c"><b>' + x.days.length + '</b></td></tr>'; }).join('') +
+      '</tbody></table>';
+    var cnt = {}; G.rows.forEach(function(x){ if (x.post && x.days.length) cnt[x.post] = (cnt[x.post] || 0) + 1; });
+    var over = Object.keys(cnt).filter(function(k){ return cnt[k] > 2; });
+    if (over.length) h += '<div class="ci warn" style="margin-top:8px">หน้าที่ที่มีเกิน ๒ คน: ใช้เฉพาะ ๒ คนแรก (เรียงตามวันที่เข้าก่อน) — ' + over.map(function(k){ return esc(S.claim.posts.find(function(p){ return p.id === k; }).label); }).join(', ') + '</div>';
+    h += '<div class="row" style="margin-top:10px;justify-content:flex-end;gap:8px"><button class="btn" data-act="clmCancel">ยกเลิก</button><button class="btn pri" data-act="clmApply"' + (Object.keys(cnt).length ? '' : ' disabled') + '>✅ ใช้รายชื่อและวันนี้ทำชุดเบิก</button></div>';
+  }
+  return h + '</div>';
+}
+function clmApply(){
+  var G = UI.clm; if (!G) return; var ov = clmDaysMap(), done = [];
+  S.claim.posts.forEach(function(p){
+    var m = G.rows.filter(function(x){ return x.post === p.id && x.days.length; }).sort(function(a, b){ return a.days[0] - b.days[0]; }).slice(0, 2); if (!m.length) return;
+    var nm = function(x){ return x ? ((x.rank ? x.rank + ' ' : '') + x.name + '  ' + x.surname) : ''; };
+    p.a = nm(m[0]); p.b = nm(m[1]); ov[p.id] = { a: m[0].days.slice(), b: m[1] ? m[1].days.slice() : [] }; done.push(p.label);
+  });
+  UI.clm = null; save(); render(); toast('ใช้รายชื่อและวันเวรแล้ว ' + done.length + ' หน้าที่ — ทุกหน้าในชุดเบิกปรับตามแล้ว');
+}
 function viewClaim(){
   claimInit();
   var C = claimCalc(), m = cm(), AP = allPeople();
@@ -2576,6 +2642,7 @@ function viewClaim(){
       '<div><b>④</b> บัญชีรายชื่อ (ผนวก) <span class="muted">' + C.rows.length + ' หน้า</span><button class="btn sm" data-act="printClaim" data-v="4">🖨️</button></div>' +
       '<div><b>⑤</b> หลักฐานการจ่ายเงิน <span class="muted">' + C.rows.length + ' หน้า แนวนอน</span><button class="btn sm" data-act="printClaim" data-v="5">🖨️</button></div>' +
     '</div><div class="muted small" style="margin-top:6px">เรียงตามชุดที่นำเรียน รอง ผบ. — ③ เป็นไฟล์ Word พิมพ์แยกแล้วสอดไว้ระหว่าง ② กับ ④</div></div>';
+  h += clmCardHtml();
   h += '<datalist id="allp">' + AP.arr.map(function(p){ return '<option value="' + esc(p.rank + ' ' + p.name + '  ' + p.surname) + '">'; }).join('') + '</datalist>';
   h += '<div class="card"><div class="hx"><h2 style="margin:0">รายชื่อผู้เบิก ๒ นาย/หน้าที่ <small>คนที่ ๑ = วันคี่ • คนที่ ๒ = วันคู่ • เว้นว่าง = รอรายชื่อ</small></h2><button class="btn sm" data-act="claimClear">ล้างรายชื่อทั้งหมด (รอรายชื่อ)</button></div>' +
     '<table class="t" style="margin-top:8px"><tr><th>หน้าที่ (ส่วนราชการ)</th><th style="width:80px">ผนวก</th><th style="width:80px">อัตรา</th><th>คนที่ ๑ (วันคี่)</th><th>คนที่ ๒ (วันคู่)</th><th style="text-align:right;width:90px">เป็นเงิน</th></tr>' +
@@ -3743,7 +3810,7 @@ function handleFiles(files){
 }
 document.addEventListener('dragover', function(e){ if (e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') >= 0) { e.preventDefault(); var z = e.target.closest && e.target.closest('.drop'); document.querySelectorAll('.drop').forEach(function(d){ d.classList.toggle('over', d === z); }); } });
 document.addEventListener('dragleave', function(e){ if (e.target.classList && e.target.classList.contains('drop')) e.target.classList.remove('over'); });
-document.addEventListener('drop', function(e){ if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return; e.preventDefault(); if (!ownGuard('act', 'dropFile')) return; document.querySelectorAll('.drop').forEach(function(d){ d.classList.remove('over'); }); handleFiles(e.dataTransfer.files); });
+document.addEventListener('drop', function(e){ if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return; e.preventDefault(); if (!ownGuard('act', 'dropFile')) return; if (e.target.closest && e.target.closest('#clmCard')) { document.querySelectorAll('.drop').forEach(function(d){ d.classList.remove('over'); }); clmFiles(e.dataTransfer.files); return; } document.querySelectorAll('.drop').forEach(function(d){ d.classList.remove('over'); }); handleFiles(e.dataTransfer.files); });
 function dropZone(kind){
   return '<label class="drop">📂 <b>ลากไฟล์มาวางที่นี่</b> หรือคลิกเพื่อเลือกไฟล์<input type="file" multiple data-ch="dropFile" accept=".doc,.docx,.xlsx,.csv,.txt,.pdf,image/*" hidden>' +
     '<div class="small muted">' + (kind === 'setup' ? 'ไฟล์รายชื่อ Word (.doc/.docx) Excel (.xlsx) .csv .txt — ระบบจะใส่รายชื่อในช่องด้านล่างให้ตรวจก่อน' : 'หนังสือ/คำสั่ง/บัญชีขอยกเว้นเวร Word (.doc/.docx) Excel (.xlsx) .csv .txt — ระบบหาชื่อ ช่วงวันที่ เหตุผลให้เอง') + '</div></label>';
@@ -5842,6 +5909,10 @@ function garApply(lid){
   UI.gar = null; UI.garImg = null; save(); render(); toast('ใช้ตารางเวร' + l.short + ' ' + R.n + ' วันแล้ว — ใบค่าตอบแทนพร้อม');
 }
 var GAR_ACT = {
+  clmPaste: function(){ var v = (document.getElementById('clmTxt') || {}).value || ''; if (!v.trim()) { toast('วางข้อความก่อน'); return; } UI.clm = { src: 'ข้อความที่วาง', rows: clmParse(v) }; render(); },
+  clmCancel: function(){ UI.clm = null; render(); },
+  clmApply: function(){ clmApply(); },
+  clmReset: function(){ showConfirm('คืนวันเวรชุดเบิกเดือนนี้เป็นแบบ คี่/คู่?', function(){ S.claim.days && delete S.claim.days[ym()]; save(); render(); }); },
   garEdit: function(t){ var l = list(t.dataset.v); if (l) { garEditInit(l); render(); } },
   garAi: function(t){ var l = list(t.dataset.v); if (l) garAiRead(l); },
   garImgDel: function(){ UI.garImg = null; render(); },
@@ -5859,6 +5930,9 @@ var GAR_ACT = {
   garClear: function(t){ var l = list(t.dataset.v); showConfirm('ล้างตารางเวร' + l.short + ' ของเดือนนี้?', function(){ var F = (S.fixed || {})[ym()]; if (F) { F[l.id] = {}; } save(); render(); }); }
 };
 var GAR_CH = {
+  clmFile: function(t){ clmFiles(t.files); t.value = ''; },
+  clmPost: function(t){ var G = UI.clm; if (G) { G.rows[+t.dataset.v].post = t.value; render(); } },
+  clmDays: function(t){ var G = UI.clm; if (!G) return; var nd = DE.dim(S.y, S.m), seen = {}, out = []; (DE.toAr(t.value).match(/\d+/g) || []).map(Number).forEach(function(d){ if (d >= 1 && d <= nd && !seen[d]) { seen[d] = 1; out.push(d); } }); G.rows[+t.dataset.v].days = out.sort(function(a, b){ return a - b; }); render(); },
   garDays: function(t){
     var G = UI.gar; if (!G) return; var nd = DE.dim(S.y, S.m), k = t.dataset.v, M = G.res.map;
     Object.keys(M).forEach(function(d){ if (M[d] === k) delete M[d]; });
