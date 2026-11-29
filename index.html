@@ -1297,7 +1297,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.29-1910';
+var APP_VER = '2569.11.29-1930';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -2061,7 +2061,7 @@ function exportXls(){
 }
 function pageEd(){ S.pageEdits = S.pageEdits || {}; var k = ym(); return (S.pageEdits[k] = S.pageEdits[k] || {}); }
 function pg(key, html, title, land, off){ return { key: key, html: html, title: title, land: !!land, off: !!off }; }
-function pageOut(p){ var e = pageEd()[p.key]; return e != null ? e : p.html; }
+function pageOut(p){ var e = pageEd()[p.key]; if (e == null) return p.html; if (!(S.esign && S.esign.on && S.esign.img) && e.indexOf('esig') >= 0) e = e.replace(/<img[^>]*class="esig"[^>]*>/g, '').replace(/(class="[^"]*?)\besl\b ?/g, '$1'); return e; }
 function viewer(pages, opts){
   opts = opts || {}; var E = pageEd(), n = pages.filter(function(p){ return E[p.key] != null; }).length;
   var h = '<div class="vbar"><span class="muted small">' + pages.length + ' หน้า' + (n ? ' • แก้ด้วยมือ ' + n + ' หน้า' : '') + '</span><div class="row">' +
@@ -4397,7 +4397,7 @@ function allAnnexImages(){
   host.style.cssText = 'position:fixed;left:-10000px;top:0;width:900px'; document.body.appendChild(host);
   toast('กำลังสร้างรูป ' + ls.length + ' ผนวก…');
   ls.reduce(function(pr, l){ return pr.then(function(){
-    host.innerHTML = '<div class="paperwrap"><div class="paper"><div class="pbody">' + (pageEd()['a:' + l.id] != null ? pageEd()['a:' + l.id] : renderAnnex(l)) + '</div></div></div>';
+    host.innerHTML = '<div class="paperwrap"><div class="paper"><div class="pbody">' + pageOut({ key: 'a:' + l.id, html: renderAnnex(l) }) + '</div></div></div>';
     return pageToCanvas(host.querySelector('.paper')).then(canvasBlob).then(function(b){ return b.arrayBuffer(); }).then(function(ab){ files.push({ name: (l.annex.replace(/[ .]/g, '') + '_' + l.short.replace(/[ .]/g, '')) + '.png', data: new Uint8Array(ab) }); });
   }); }, Promise.resolve()).then(function(){
     host.remove();
