@@ -1313,7 +1313,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.29-2540';
+var APP_VER = '2569.11.29-2610';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -1919,6 +1919,9 @@ function fixedLayout(l, r){
   });
   var inOrd = {}; order.forEach(function(i){ inOrd[i] = 1; });
   for (var k = 0; k < n; k++) if (!inOrd[k]) { var pj = -1; for (var j0 = k - 1; j0 >= 0; j0--) if (inOrd[j0]) { pj = j0; break; } if (pj >= 0) order.splice(order.indexOf(pj) + 1, 0, k); else order.push(k); inOrd[k] = 1; }
+  var rcount = function(ord){ var ps = {}; ord.forEach(function(i, p){ ps[i] = p; }); var pv = -1, rr = 0; days.forEach(function(d){ var q = ps[r.byDay[d]]; if (pv >= 0 && q <= pv) rr++; pv = q; }); return rr; };
+  var idn = []; for (var z = 0; z < n; z++) idn.push(z);
+  if (rcount(idn) <= rcount(order)) order = idn;
   var pos = {}; order.forEach(function(i, p){ pos[i] = p; });
   var grid = {}, rd = {}, prev = -1, R = 0, cnt = {}, mx = 0;
   days.forEach(function(d){ var i = r.byDay[d]; if (prev >= 0 && pos[i] <= prev) R++; rd[d] = R; prev = pos[i]; cnt[i] = (cnt[i] || 0) + 1; if (cnt[i] > mx) mx = cnt[i]; });
