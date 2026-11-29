@@ -955,8 +955,12 @@ var DE = (function () {
         res.swaps.push({ day: d, from: i, to: best, ex: ex });
       });
       }
+      // แบ่งช่องวันตามรอบ (วนครบทั้งบัญชี = 1 รอบ/1 ช่อง) เหมือนโหมดปกติ: วันที่ได้ก่อน→ช่อง 1, วนรอบ 2→ช่อง 2, รอบ 3→ช่อง 3
+      var fRound = {}, fPrev = -1, fR = 0; res.isFixed = true;
+      Object.keys(res.byDay).map(Number).sort(function (a, b) { return a - b; }).forEach(function (d) { var i = res.byDay[d]; if (fPrev >= 0 && i <= fPrev) fR++; fRound[d] = fR; fPrev = i; });
       list.people.forEach(function (pp, i) {
-        res.grid[i] = Object.keys(res.byDay).filter(function (d) { return res.byDay[d] === i; }).map(Number).sort(function (a, b) { return a - b; }).map(String);
+        res.grid[i] = [];
+        Object.keys(res.byDay).filter(function (d) { return res.byDay[d] === i; }).map(Number).sort(function (a, b) { return a - b; }).forEach(function (d) { var g = res.grid[i], r = fRound[d]; while (g.length <= r) g.push(null); g[r] = g[r] == null ? String(d) : g[r] + ',' + d; });
         (ctx.exemptions || []).forEach(function (e) { if (e.key !== keys[i] || (e.listId && e.listId !== list.id)) return; if (e.from <= ml && (!e.to || e.to >= mf)) { addRemark(i, { ex: e }); if (!res.grid[i].length) res.grid[i] = ['-']; } });
       });
       res.swaps.forEach(function (w) { if (w.to >= 0) addRemark(w.to, { text: 'เข้าเวรแทน ' + (list.people[w.from].rank || '') + ' ' + list.people[w.from].name + ' วันที่ ' + toTh(w.day) + ' ' + MONTHS_S[m - 1] }); });
@@ -1301,7 +1305,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.29-2010';
+var APP_VER = '2569.11.29-2040';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -1826,7 +1830,7 @@ function annexModel(l){
   var r = CACHE.res[l.id], n = l.people.length, start = ((l.startIdx || 0) % (n || 1));
   var rows = l.people.map(function(p, i){
     var g = r.grid[i] || [];
-    if (S.rules.rotateTop && i < start) g = g.slice(1);
+    if (S.rules.rotateTop && i < start && !(r.isFixed && g[0] != null)) g = g.slice(1);
     var hasDuty = g.some(function(v){ return v && v !== '-'; });
     var openEnded = (r.remarks[i] || []).some(function(x){ return x.ex && !x.ex.to; });
     var rem = (r.remarks[i] || []).map(function(x){
