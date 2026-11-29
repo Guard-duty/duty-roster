@@ -160,6 +160,9 @@ table.t tr.dim td{opacity:.5}
 .annex.editing [contenteditable]{outline:1px dashed #b9c7a0;outline-offset:-1px;cursor:text}
 .annex.editing [contenteditable]:focus{outline:2px solid #6b8cc7;background:#f3f7ff}
 .paper .annex [data-edited]{background:#fff6c9}
+.annex.pay.paybrk{break-after:page;page-break-after:always;margin-bottom:14px;padding-bottom:14px;border-bottom:2px dashed #aaa}
+@media print{.annex.pay.paybrk{border-bottom:none;margin-bottom:0;padding-bottom:0}}
+.annex .payid{text-align:right;font-size:var(--pfs2);margin:0 0 4px}
 .annex.pay table{border:1px solid #000}
 .annex.pay td{border:none;border-bottom:1px dotted #000;vertical-align:middle}
 .annex.pay td.num{width:24mm;text-align:right;border-left:1px solid #000;border-right:1px solid #000;padding-right:6px;white-space:nowrap}
@@ -1309,7 +1312,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.29-2330';
+var APP_VER = '2569.11.29-2420';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -1419,6 +1422,14 @@ function migrate(){
   S.lists.forEach(function(l){ if (l.passEnabled === undefined) l.passEnabled = true; });
   try { if (!S.ins27) { S.ins27 = 1; var iL = S.lists.find(function(l){ return l.short === 'ผช.ผบ.รก'; }), iF = iL && ((S.fixed || {})['2026-11'] || {})[iL.id];
     if (iF && iF[27] === 'คุณานนท์|ตำตาด' && iF[28] === 'ฉัตรชัย|ฉ่ำบุญ' && iF[29] === 'จักรกฤษณ์|ชัยภักดี' && iF[30] === 'ณรงค์ฤทธิ์|ดีนาน' && iL.people.some(function(p){ return DE.personKey(p) === 'อานนท์|พานแก้ว'; })) { iF[30] = iF[29]; iF[29] = iF[28]; iF[28] = iF[27]; iF[27] = 'อานนท์|พานแก้ว'; } } } catch (e) {}
+  try { if (!S.fxm1) { S.fxm1 = 1; var mh = (S.history || [])[(S.history || []).length - 1], mpk = mh && (mh.y + '-' + (mh.m < 10 ? '0' : '') + mh.m), mfx = mpk && (S.fixed || {})[mpk];
+    if (mfx && (mh.y * 12 + mh.m) + 1 === S.y * 12 + S.m) { var mdone = false;
+      S.lists.forEach(function(l){ if (l.active === false || l.link) return; var ix = {}; l.people.forEach(function(p, i){ ix[DE.personKey(p)] = i; });
+        Object.keys(mfx).some(function(fl){ var fd = mfx[fl], bd = {}, ok = true, cnt = 0; Object.keys(fd).forEach(function(d){ var k = fd[d]; if (k == null || k === '') return; if (ix[k] == null) ok = false; else { bd[d] = ix[k]; cnt++; } });
+          if (!ok || !cnt) return false;
+          var rr = { byDay: bd, grid: {} }; var lp = l.people.map(function(p){ return p.id; });
+          if (fxResort(l, rr)) { mdone = true; return true; } return false; }); });
+      if (mdone) S.revPend = S.y + '-' + (S.m < 10 ? '0' : '') + S.m; } } } catch (e) {}
   try { if (!S.lk2130) { S.lk2130 = 1; var lkE = S.lists.find(function(l){ return l.short === 'ตะวันออก'; }), lkA = S.lists.find(function(l){ return l.short === 'นายยาม'; }), lkB = S.lists.find(function(l){ return l.short === 'ผช.นายาม' || l.short === 'ผช.นายยาม'; });
     if (lkE && lkA && lkB && !lkE.link) { lkE.link = { src: [lkA.id, lkB.id], ym: '2026-11', from: 8, to: 30 }; lkE.footer = String(lkE.footer || '').replace(/ในระหว่างวันที่ ๑๘ - ๓๐ ก\.ย\. ๖๙\s*อีก ๑ จุด/, 'ในระหว่างวันที่ ๘ - ๓๐ พ.ย. ๖๙ อีก ๑ จุด'); } } } catch (e) {}
   S.edits = S.edits || {};
@@ -1907,6 +1918,21 @@ function fixedLayout(l, r){
   for (var j = 0; j < n; j++) if (!grid[j]) grid[j] = (r.grid[j] && r.grid[j][0] === '-') ? ['-'] : [];
   return { order: order, grid: grid };
 }
+function fxResort(l, r){
+  var FX = fixedLayout(l, r); if (!FX || FX.order.length !== l.people.length) return false;
+  var days = Object.keys(r.byDay).map(Number); if (!days.length) return false;
+  var lastP = l.people[r.byDay[Math.max.apply(null, days)]]; if (!lastP) return false;
+  var np = FX.order.map(function(i){ return l.people[i]; });
+  l.people = np;
+  var p = np.findIndex(function(x){ return x.id === lastP.id; });
+  l.startIdx = (p + 1) % np.length;
+  return true;
+}
+function revBaseSet(){
+  S.revBase = S.revBase || {}; var o = { at: Date.now(), h: {} };
+  S.lists.forEach(function(l){ o.h[l.id] = listHash(l); });
+  S.revBase[ym()] = o;
+}
 function annexModel(l){
   var r = CACHE.res[l.id], n = l.people.length, start = ((l.startIdx || 0) % (n || 1));
   var FX = r.isFixed ? fixedLayout(l, r) : null;
@@ -2021,7 +2047,7 @@ function payModel(l){
         (lkRows[x.key] = lkRows[x.key] || { row: row, from: {} }).from[x.from] = 1;
         row.days.push(+d); row.amt = Math.round((row.amt + rate0 / n) * 100) / 100; row.split = true; }); });
     Object.keys(lkRows).forEach(function(k){ var o = lkRows[k], row = o.row; row.days.sort(function(a, b){ return a - b; });
-      row.note = [row.note, 'วันที่ ' + LX.from + '-' + LX.to + ' ' + Object.keys(o.from).join('/') + ' เข้าช่วย แบ่งค่าเวรคนละครึ่ง'].filter(Boolean).join(' / '); });
+      row.note = [row.note, Object.keys(o.from).join('/') + ' ช่วย แบ่งครึ่ง'].filter(Boolean).join(' / '); });
   }
   var cols = Math.max(1, Math.max.apply(null, rows.map(function(x){ return x.days.length; }).concat([0])));
   var total = rows.reduce(function(a, x){ return a + x.days.length; }, 0);
@@ -2029,23 +2055,52 @@ function payModel(l){
   var title = 'บัญชีรายชื่อ ' + (l.payTitle || l.title) + ' ' + S.unit + '  ประจำเดือน ' + monthShort(S.y, S.m);
   return { rows: rows, cols: cols, total: total, rate: +l.rate || 0, money: Math.round(rows.reduce(function(s, x){ return s + x.amt; }, 0) * 100) / 100, title: E.pt != null ? E.pt : title, edTitle: E.pt != null };
 }
+function payRowHtml(x, M, EP, editable, L){
+  var h = '<tr class="dot sgn">';
+  for (var c = 0; c < M.cols; c++) h += '<td class="dc' + (c === M.cols - 1 ? ' lastc' : '') + '">' + (x.days[c] != null ? x.days[c] : '') + '</td>';
+  var rm = EP[x.p.id] != null ? EP[x.p.id] : (x.note || '');
+  return h + '<td class="nm">' + esc((x.p.rank ? x.p.rank + ' ' : '') + x.p.name) + '</td><td class="sn">' + esc(x.p.surname) + '</td><td class="num">' + fmt(M.rate) + '</td><td class="num">' + x.days.length + '</td><td class="num">' + fmt(x.amt) + '</td>' +
+    '<td class="sig2"></td><td class="prm"' + edA(editable, 'data-ed="prem" data-k="' + x.p.id + '"' + L, EP[x.p.id] != null) + '>' + esc(rm) + '</td></tr>';
+}
+function payHead(M){ return '<thead><tr><th colspan="' + M.cols + '">วันปฏิบัติหน้าที่</th><th colspan="2">ยศ - ชื่อ</th><th>อัตรา<br>ค่าตอบแทน</th><th>จำนวน<br>วัน</th><th>เป็นเงิน<br>(บาท)</th><th>ลายมือชื่อ<br>ผู้รับเงิน</th><th>หมายเหตุ</th></tr></thead>'; }
+function payTail(M){ return '<div class="c" style="margin-top:6px">รวมเป็นเงินทั้งสิ้น ' + fmt(M.money) + ' บาท (' + bahtText(M.money) + ')</div><div class="endrow"><div class="rev"></div>' + sigHtml(nextYM(S.y, S.m)) + '</div>'; }
+function payTotRow(M, label, days, money){ return '<tr class="tot"><td colspan="' + (M.cols + 3) + '" class="c">' + label + '</td><td class="num">' + days + '</td><td class="num">' + fmt(money) + '</td><td class="sig2"></td><td class="prm"></td></tr>'; }
 function renderPay(l, editable){
   var M = payModel(l), L = ' data-l="' + l.id + '"';
   var E = (S.edits[ym()] || {})[l.id] || {}, EP = E.prem || {};
-  var h = '<div class="annex pay' + (editable ? ' editing' : '') + '"><div class="c hd" style="margin-bottom:6px"' + edA(editable, 'data-ed="pt"' + L, M.edTitle) + '>' + esc(M.title) + '</div>';
-  h += '<table><thead><tr><th colspan="' + M.cols + '">วันปฏิบัติหน้าที่</th><th colspan="2">ยศ - ชื่อ</th><th>อัตรา<br>ค่าตอบแทน</th><th>จำนวน<br>วัน</th><th>เป็นเงิน<br>(บาท)</th><th>ลายมือชื่อ<br>ผู้รับเงิน</th><th>หมายเหตุ</th></tr></thead><tbody>';
-  M.rows.forEach(function(x){
-    h += '<tr class="dot sgn">';
-    for (var c = 0; c < M.cols; c++) h += '<td class="dc' + (c === M.cols - 1 ? ' lastc' : '') + '">' + (x.days[c] != null ? x.days[c] : '') + '</td>';
-    var rm = EP[x.p.id] != null ? EP[x.p.id] : (x.note || '');
-    h += '<td class="nm">' + esc((x.p.rank ? x.p.rank + ' ' : '') + x.p.name) + '</td><td class="sn">' + esc(x.p.surname) + '</td><td class="num">' + fmt(M.rate) + '</td><td class="num">' + x.days.length + '</td><td class="num">' + fmt(x.amt) + '</td>' +
-      '<td class="sig2"></td><td class="prm"' + edA(editable, 'data-ed="prem" data-k="' + x.p.id + '"' + L, EP[x.p.id] != null) + '>' + esc(rm) + '</td></tr>';
+  var cls = 'annex pay' + (editable ? ' editing' : '');
+  var titleHtml = function(cont, n, N){ return '<div class="c hd" style="margin-bottom:6px"' + (cont ? '' : edA(editable, 'data-ed="pt"' + L, M.edTitle)) + '>' + esc(M.title) + (cont ? ' (ต่อ)' : '') + '</div>' + (N > 1 ? '<div class="payid">' + esc(l.annex + ' ' + (l.payTitle || l.title)) + ' — ใบตอบแทนเวร หน้า ' + T(n) + '/' + T(N) + '</div>' : ''); };
+  if (!M.rows.length) return '<div class="' + cls + '">' + titleHtml(false, 1, 1) + '<table>' + payHead(M) + '<tbody><tr><td colspan="' + (M.cols + 7) + '" class="c">ไม่มีผู้เข้าเวร</td></tr>' + payTotRow(M, 'รวม', M.total, M.money) + '</tbody></table>' + payTail(M) + '</div>';
+  var rowsH = M.rows.map(function(x){ return payRowHtml(x, M, EP, editable, L); });
+  // วัดความสูงจริง เพื่อแบ่งหน้า A4 (ไม่ให้ลายเซ็นผู้ตรวจไปอยู่แผ่นที่ 2 โดดเดี่ยว)
+  var mm = pxmm(), land = (typeof orMode === 'function' && orMode() === 'land'), W = land ? 277 : 182, CAP = (land ? 194 : 273) * mm - 14 * mm;
+  var box = document.createElement('div'); box.className = 'annex pay measure'; box.style.cssText = 'position:absolute;left:-10000px;top:0;width:' + W + 'mm;padding:0;visibility:hidden';
+  document.body.appendChild(box);
+  var hOf = function(html){ box.innerHTML = html; return box.scrollHeight; };
+  var hHead = hOf(titleHtml(true, 1, 2) + '<table>' + payHead(M) + '</table>');
+  var hSub = hOf('<table><tbody>' + payTotRow(M, 'x', 0, 0) + '</tbody></table>') + 4;
+  var hTail = hOf(payTail(M)) + 22 * mm;
+  box.innerHTML = '<table>' + payHead(M) + '<tbody>' + rowsH.join('') + '</tbody></table>';
+  var trs = box.querySelectorAll('tbody tr'), hr = []; for (var i = 0; i < trs.length; i++) hr.push(trs[i].offsetHeight || 36);
+  box.remove();
+  var pages = [], cur = [], used = 0;
+  var capNon = CAP - hHead - hSub, capLast = CAP - hHead - hSub - hTail;
+  var sumFrom = function(a){ var s = 0; for (var k = a; k < hr.length; k++) s += hr[k]; return s; };
+  var idx = 0;
+  while (idx < hr.length) {
+    if (sumFrom(idx) <= capLast) { pages.push(hr.slice(idx).map(function(_, k){ return idx + k; })); idx = hr.length; break; }
+    var pg0 = [], u = 0; while (idx < hr.length && (u + hr[idx] <= capNon || !pg0.length)) { pg0.push(idx); u += hr[idx]; idx++; }
+    pages.push(pg0);
+  }
+  var last = pages[pages.length - 1];
+  if (pages.length > 1 && last.length < 2) { var prv = pages[pages.length - 2]; if (prv.length > 2) { last.unshift(prv.pop()); } }
+  var N = pages.length, out = '', cd = 0, cm = 0;
+  pages.forEach(function(ix, n){
+    var isLast = n === N - 1, sd = 0, sm = 0; ix.forEach(function(k){ sd += M.rows[k].days.length; sm += M.rows[k].amt; });
+    out += '<div class="' + cls + (isLast ? '' : ' paybrk') + '">' + titleHtml(n > 0, n + 1, N) + '<table>' + payHead(M) + '<tbody>' + ix.map(function(k){ return rowsH[k]; }).join('') +
+      (isLast ? payTotRow(M, 'รวม', M.total, M.money) : payTotRow(M, 'รวมหน้านี้ (ยกไปหน้า ' + T(n + 2) + ')', sd, Math.round(sm * 100) / 100)) + '</tbody></table>' + (isLast ? payTail(M) : '') + '</div>';
   });
-  if (!M.rows.length) h += '<tr><td colspan="' + (M.cols + 7) + '" class="c">ไม่มีผู้เข้าเวร</td></tr>';
-  h += '<tr class="tot"><td colspan="' + (M.cols + 3) + '" class="c">รวม</td><td class="num">' + M.total + '</td><td class="num">' + fmt(M.money) + '</td><td class="sig2"></td><td class="prm"></td></tr></tbody></table>';
-  h += '<div class="c" style="margin-top:6px">รวมเป็นเงินทั้งสิ้น ' + fmt(M.money) + ' บาท (' + bahtText(M.money) + ')</div>';
-  h += '<div class="endrow"><div class="rev"></div>' + sigHtml(nextYM(S.y, S.m)) + '</div>';
-  return h + '</div>';
+  return out;
 }
 function paySummaryHtml(ls){
   var rows = ls.map(function(l){ var M = payModel(l); return { l: l, n: M.rows.length, d: M.total, rate: M.rate, money: M.money }; });
@@ -3114,8 +3169,10 @@ function listHash(l){
 }
 function listHashes(){ var o = {}; S.lists.forEach(function(l){ o[l.id] = listHash(l); }); return o; }
 function revInfo(l){
-  var vs = (S.archive || []).filter(function(a){ return a.ym === ym() && a.sum && a.sum.lh && a.sum.lh[l.id]; });
-  var n = 0, last = null, when = null;
+  if (S.revPend === ym()) { delete S.revPend; try { revBaseSet(); } catch (e) {} }
+  var rb = (S.revBase || {})[ym()], rbh = rb && rb.h && rb.h[l.id];
+  var vs = (S.archive || []).filter(function(a){ return a.ym === ym() && a.sum && a.sum.lh && a.sum.lh[l.id] && (!rb || a.ts >= rb.at); });
+  var n = 0, last = rbh || null, when = null;
   vs.forEach(function(a){ var h = a.sum.lh[l.id]; if (last != null && h !== last) { n++; when = a.ts; } last = h; });
   if (last != null && listHash(l) !== last) { n++; when = Date.now(); }
   return { n: n, when: when };
@@ -3496,6 +3553,7 @@ function advanceMonth(sim){
       if (!newTok.some(function(x){ return x.key === key && x.listId === l.id; }))
         newTok.push({ id: uid('t'), key: key, ym: nk, listId: t.listId || l.id, kind: t.kind, reason: t.reason });
     });
+    try { if (r.isFixed && !l.link) { var ids0 = l.people.map(function(p){ return p.id; }); if (fxResort(l, r)) { snap.order = snap.order || {}; snap.order[l.id] = ids0; } } } catch (e) {}
   });
   S.history.push(snap); if (S.history.length > 24) S.history.shift();
   if (!sim) { try { recordCont(nk); } catch (e) {} }
@@ -3519,7 +3577,8 @@ function advanceMonth(sim){
 function nextMonth(){
   var gone = advanceMonth(false) || [];
   try { var pe = (S.pageEdits || {})[ym()]; if (pe) Object.keys(pe).forEach(function(x){ if (/^a:/.test(x)) delete pe[x]; }); } catch (e) {}
-  save(); render(); toast('ไปเดือน ' + monthLabel() + ' — ต่อรอบจากเดือนก่อนแล้ว' + (S.rules.autoRotate && rotAny() ? ' • วนผนวก ' + rotGroupsAll().filter(function(g){ return g.length > 1; }).map(function(g){ return g.map(function(id){ var x = list(id); return x ? x.annex.replace('ผนวก ', '').replace('.', '') : ''; }).join('→'); }).join(' | ') : '') + (gone.length ? ' • ครบกำหนดช่วยเวร: ' + gone.join(', ') : ''));
+  save(); render(); try { compute(); revBaseSet(); save(); } catch (e) {}
+  toast('ไปเดือน ' + monthLabel() + ' — ต่อรอบจากเดือนก่อนแล้ว' + (S.rules.autoRotate && rotAny() ? ' • วนผนวก ' + rotGroupsAll().filter(function(g){ return g.length > 1; }).map(function(g){ return g.map(function(id){ var x = list(id); return x ? x.annex.replace('ผนวก ', '').replace('.', '') : ''; }).join('→'); }).join(' | ') : '') + (gone.length ? ' • ครบกำหนดช่วยเวร: ' + gone.join(', ') : ''));
 }
 function prevMonth(){
   var pv = prevYM(S.y, S.m), h = S.history.length ? S.history[S.history.length - 1] : null;
@@ -3532,6 +3591,7 @@ function prevMonth(){
     if (h.rotated) rotatePosts(-1, true);
     var k = ym();
     S.tokens = S.tokens.filter(function(t){ return t.ym !== k || t.kind !== 'weekend'; });
+    S.lists.forEach(function(l){ var o = h.order && h.order[l.id]; if (o && o.length === l.people.length) { var mp = {}; l.people.forEach(function(p){ mp[p.id] = p; }); if (o.every(function(id){ return mp[id]; })) l.people = o.map(function(id){ return mp[id]; }); } });
     S.lists.forEach(function(l){ if (h.starts[l.id] != null) l.startIdx = h.starts[l.id]; });
     var pk = pv[0] + '-' + pad(pv[1]);
     S.tokens = S.tokens.filter(function(t){ return t.ym !== pk; }).concat(h.tokens || []);
@@ -3723,7 +3783,7 @@ function parseOrderSmart(txt, AP){
 }
 
 /* ===================== บันทึกการแก้ไข + สำเนาก่อน/หลังแก้ ===================== */
-var LOGSKIP = { orient: 1, rankSyncLog: 1, rotPending: 1, masterLog: 1, esign: 1, master: 1, edge: 1, dayHelp: 1, phones: 1, archive: 1, drive: 1, history: 1, changelog: 1, v: 1, y: 1, m: 1, lists: 1, exemptions: 1, tokens: 1, passOK: 1, overrides: 1, edits: 1, pageEdits: 1 };
+var LOGSKIP = { revBase: 1, revPend: 1, fxm1: 1, orient: 1, rankSyncLog: 1, rotPending: 1, masterLog: 1, esign: 1, master: 1, edge: 1, dayHelp: 1, phones: 1, archive: 1, drive: 1, history: 1, changelog: 1, v: 1, y: 1, m: 1, lists: 1, exemptions: 1, tokens: 1, passOK: 1, overrides: 1, edits: 1, pageEdits: 1 };
 var LOGNAME = { subs: 'ผู้เข้าเวรแทนในสรุปเวรประจำวัน', ownerLock: 'สิทธิ์ผู้ใช้ทั่วไป (ล็อกระบบ)', ownerHash: 'รหัสแก้ไขเจ้าของระบบ', fixed: 'ตารางล็อกตามไฟล์ที่ยื่น', msg: 'รูปแบบข้อความสรุปเวร', docs: 'ข้อมูลหนังสือ/คำสั่ง', signers: 'ผู้ลงนาม', claim: 'ชุดเบิกค่าเผชิญเหตุ', ord: 'เลขที่/วันที่คำสั่ง', rules: 'กฎการจัดเวร', holidays: 'วันหยุด', rotGroup: 'กลุ่มวนสถานที่', unit: 'ชื่อหน่วย', revision: 'ข้อความแก้ไขครั้งที่', tasks: 'รายการงานที่ต้องทำ', orderNo: 'เลขที่คำสั่ง', orderDate: 'วันที่คำสั่ง', east: 'หนังสือประตูตะวันออก', royal: 'บันทึกเวร นรอ.' };
 function plx(p){ return p ? (p.rank ? p.rank + ' ' : '') + p.name + ' ' + p.surname : '-'; }
 function dmy(iso){ if (!iso) return 'ไม่มีกำหนด'; var a = iso.split('-'); return (+a[2]) + ' ' + DE.MONTHS_S[+a[1] - 1] + ' ' + String(+a[0] + 543).slice(2); }
