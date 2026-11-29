@@ -1297,7 +1297,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.29-1850';
+var APP_VER = '2569.11.29-1910';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -1402,6 +1402,7 @@ function migrate(){
   S.tokens = S.tokens || []; S.overrides = S.overrides || {}; S.history = S.history || []; S.holidays = S.holidays || {};
   S.signers = S.signers || [{ head: 'ตรวจถูกต้อง', name: '', position: '' }];
   validState();
+  try { if (!S.purgeA1850) { S.purgeA1850 = 1; var pk = S.y + '-' + (S.m < 10 ? '0' : '') + S.m, pe = (S.pageEdits || {})[pk], hh = (S.history || [])[(S.history || []).length - 1]; if (pe && hh && (hh.y * 12 + hh.m) + 1 === S.y * 12 + S.m) Object.keys(pe).forEach(function(x){ if (/^a:/.test(x)) delete pe[x]; }); } } catch (e) {}
   S.lists.forEach(function(l){ if (l.passEnabled === undefined) l.passEnabled = true; });
   S.edits = S.edits || {};
   if ((S.v || 1) < 2) {
