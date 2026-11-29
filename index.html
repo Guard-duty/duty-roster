@@ -217,6 +217,10 @@ table.t tr.dim td{opacity:.5}
 @page land{size:A4 landscape;margin:8mm 10mm}
 @media print{.annex i.wait{visibility:hidden}}
 #printArea .pp.land{page:land}
+.paper.a4.land{height:auto;min-height:210mm;overflow:visible}
+.paper.fitp .pbody{zoom:.68}
+@media print{#printArea .pp.fitp .pbody{zoom:.68}#printArea .pp.land .annex.offdoc{padding-right:8mm}}
+.orsel{display:inline-flex;align-items:center;gap:4px;font-size:13px}.orsel select{padding:3px 6px}
 .hclock{margin-left:auto;color:#e9e2c8;font-size:14px;background:rgba(0,0,0,.22);border:1px solid rgba(201,185,135,.25);padding:7px 12px;border-radius:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .hclock+.monthbox{margin-left:0}
 .tbadge{display:inline-block;background:var(--red);color:#fff;border-radius:999px;font-size:11px;padding:0 6px;margin-left:4px;line-height:17px}
@@ -1297,7 +1301,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.29-1930';
+var APP_VER = '2569.11.29-2010';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -2060,17 +2064,20 @@ function exportXls(){
   download('บัญชีเวร_' + DE.MONTHS_S[S.m - 1].replace(/\./g, '') + String(be(S.y)).slice(2) + '.xls', 'application/vnd.ms-excel', x);
 }
 function pageEd(){ S.pageEdits = S.pageEdits || {}; var k = ym(); return (S.pageEdits[k] = S.pageEdits[k] || {}); }
+function orKey(){ return UI.tab || 'x'; }
+function orMode(){ var m = (S.orient || {})[orKey()]; return m === 'land' || m === 'port' ? m : 'auto'; }
+function orCls(p){ var m = orMode(), L = m === 'land' ? true : m === 'port' ? false : !!p.land; return (L ? ' land' : '') + (!L && p.land ? ' fitp' : ''); }
 function pg(key, html, title, land, off){ return { key: key, html: html, title: title, land: !!land, off: !!off }; }
 function pageOut(p){ var e = pageEd()[p.key]; if (e == null) return p.html; if (!(S.esign && S.esign.on && S.esign.img) && e.indexOf('esig') >= 0) e = e.replace(/<img[^>]*class="esig"[^>]*>/g, '').replace(/(class="[^"]*?)\besl\b ?/g, '$1'); return e; }
 function viewer(pages, opts){
   opts = opts || {}; var E = pageEd(), n = pages.filter(function(p){ return E[p.key] != null; }).length;
   var h = '<div class="vbar"><span class="muted small">' + pages.length + ' หน้า' + (n ? ' • แก้ด้วยมือ ' + n + ' หน้า' : '') + '</span><div class="row">' +
-    (opts.extra || '') + (opts.ro ? '<span class="pill">สำเนา (อ่านอย่างเดียว)</span>' : '<button class="btn sm ' + (UI.pageEdit ? 'khaki' : '') + '" data-act="pageEdit">✏️ ' + (UI.pageEdit ? 'เสร็จสิ้นการแก้ไข' : 'แก้ไขเอกสาร') + '</button>') + '</div></div>';
+    (opts.extra || '') + (opts.ro ? '' : '<label class="orsel">📄 กระดาษ <select data-ch="orient"><option value="auto"' + (orMode() === 'auto' ? ' selected' : '') + '>ตามแบบเดิม</option><option value="port"' + (orMode() === 'port' ? ' selected' : '') + '>แนวตั้ง</option><option value="land"' + (orMode() === 'land' ? ' selected' : '') + '>แนวนอน</option></select></label> ') + (opts.ro ? '<span class="pill">สำเนา (อ่านอย่างเดียว)</span>' : '<button class="btn sm ' + (UI.pageEdit ? 'khaki' : '') + '" data-act="pageEdit">✏️ ' + (UI.pageEdit ? 'เสร็จสิ้นการแก้ไข' : 'แก้ไขเอกสาร') + '</button>') + '</div></div>';
   if (UI.pageEdit && !opts.ro) h += '<div class="notice" style="margin-top:8px">คลิกที่ตัวอักษรใดก็ได้ในเอกสารแล้วพิมพ์แก้ได้ทันที — ใช้กับการพิมพ์ทุกครั้งของเดือนนี้ • หน้าที่แก้แล้วจะไม่อัปเดตตามข้อมูลใหม่ จนกว่าจะกด ↺ คืนค่าอัตโนมัติ</div>';
   h += '<div class="paperwrap">' + pages.map(function(p){
     var ed = !opts.ro && E[p.key] != null;
     return '<div class="pwrap"><div class="ptag"><span>' + esc(p.title || '') + '</span>' + (ed ? '<span class="pill warn">แก้ด้วยมือ</span><button class="btn sm" data-act="pageReset" data-v="' + esc(p.key) + '">↺ คืนค่าอัตโนมัติ</button>' : '') + '</div>' +
-      '<div class="paper' + (p.land ? ' land' : '') + (p.off ? ' a4' : '') + (ed ? ' edited' : '') + '"><div class="pbody" data-pk="' + esc(p.key) + '"' + (UI.pageEdit && !opts.ro ? ' contenteditable="true" spellcheck="false"' : '') + '>' + pageOut(p) + '</div></div></div>';
+      '<div class="paper' + orCls(p) + (p.off ? ' a4' : '') + (ed ? ' edited' : '') + '"><div class="pbody" data-pk="' + esc(p.key) + '"' + (UI.pageEdit && !opts.ro ? ' contenteditable="true" spellcheck="false"' : '') + '>' + pageOut(p) + '</div></div></div>';
   }).join('') + '</div>';
   return h;
 }
@@ -2089,7 +2096,7 @@ function doPrint(ids, doc){
   doc = doc || UI.doc || 'annex';
   var avail = doc === 'pay' ? payLists() : S.lists;
   var ls = ids ? ids.map(list) : avail.filter(function(l){ return UI.printSel ? UI.printSel[l.id] : l.active !== false; });
-  document.getElementById('printArea').innerHTML = pagesHtml(ls, doc).map(function(x){ return '<div class="pp">' + pageOut(x) + '</div>'; }).join('');
+  document.getElementById('printArea').innerHTML = pagesHtml(ls, doc).map(function(x){ return '<div class="pp' + orCls(x) + '">' + pageOut(x) + '</div>'; }).join('');
   afterOutput('พิมพ์' + (doc === 'pay' ? 'ใบตอบแทนเวร' : 'บัญชีเวร') + ' ' + ls.map(function(l){ return l.short; }).join(', '), (doc === 'pay' ? 'ใบตอบแทนเวร_' : 'บัญชีเวร_') + mTag() + '.html', true);
   try { window.print(); } catch (e) { toast('พิมพ์จากหน้านี้ไม่ได้ — เปิดไฟล์ .html ในเบราว์เซอร์แล้วพิมพ์'); }
 }
@@ -2330,7 +2337,7 @@ function claimPages(parts){
 }
 function printClaim(parts){
   var pages = claimPages(parts);
-  document.getElementById('printArea').innerHTML = pages.map(function(p){ return '<div class="pp' + (p.land ? ' land' : '') + '">' + pageOut(p) + '</div>'; }).join('');
+  document.getElementById('printArea').innerHTML = pages.map(function(p){ return '<div class="pp' + orCls(p) + '">' + pageOut(p) + '</div>'; }).join('');
   afterOutput('พิมพ์ชุดเบิกค่าเผชิญเหตุ ' + arShort(S.y, S.m) + (parts ? ' (ส่วนที่ ' + parts.join(',') + ')' : ''), 'ชุดเบิกเผชิญเหตุ_' + mTag() + (parts ? '_ส่วน' + parts.join('') : '') + '.html', true);
   try { window.print(); } catch (e) { toast('พิมพ์จากหน้านี้ไม่ได้ — เปิดไฟล์ .html ในเบราว์เซอร์แล้วพิมพ์'); }
 }
@@ -2623,7 +2630,7 @@ function royalDocPages(){
 }
 orderDocPages = inDoc(orderDocPages); eastDocPages = inDoc(eastDocPages); royalDocPages = inDoc(royalDocPages);
 function printPages(pages, note, file){
-  document.getElementById('printArea').innerHTML = pages.map(function(p){ return '<div class="pp' + (p.land ? ' land' : '') + (p.off ? ' a4' : '') + '">' + pageOut(p) + '</div>'; }).join('');
+  document.getElementById('printArea').innerHTML = pages.map(function(p){ return '<div class="pp' + orCls(p) + (p.off ? ' a4' : '') + '">' + pageOut(p) + '</div>'; }).join('');
   afterOutput(note, file + '_' + mTag() + '.html', true);
   try { window.print(); } catch (e) { toast('พิมพ์จากหน้านี้ไม่ได้'); }
 }
@@ -3617,7 +3624,7 @@ function parseOrderSmart(txt, AP){
 }
 
 /* ===================== บันทึกการแก้ไข + สำเนาก่อน/หลังแก้ ===================== */
-var LOGSKIP = { rankSyncLog: 1, rotPending: 1, masterLog: 1, esign: 1, master: 1, edge: 1, dayHelp: 1, phones: 1, archive: 1, drive: 1, history: 1, changelog: 1, v: 1, y: 1, m: 1, lists: 1, exemptions: 1, tokens: 1, passOK: 1, overrides: 1, edits: 1, pageEdits: 1 };
+var LOGSKIP = { orient: 1, rankSyncLog: 1, rotPending: 1, masterLog: 1, esign: 1, master: 1, edge: 1, dayHelp: 1, phones: 1, archive: 1, drive: 1, history: 1, changelog: 1, v: 1, y: 1, m: 1, lists: 1, exemptions: 1, tokens: 1, passOK: 1, overrides: 1, edits: 1, pageEdits: 1 };
 var LOGNAME = { subs: 'ผู้เข้าเวรแทนในสรุปเวรประจำวัน', ownerLock: 'สิทธิ์ผู้ใช้ทั่วไป (ล็อกระบบ)', ownerHash: 'รหัสแก้ไขเจ้าของระบบ', fixed: 'ตารางล็อกตามไฟล์ที่ยื่น', msg: 'รูปแบบข้อความสรุปเวร', docs: 'ข้อมูลหนังสือ/คำสั่ง', signers: 'ผู้ลงนาม', claim: 'ชุดเบิกค่าเผชิญเหตุ', ord: 'เลขที่/วันที่คำสั่ง', rules: 'กฎการจัดเวร', holidays: 'วันหยุด', rotGroup: 'กลุ่มวนสถานที่', unit: 'ชื่อหน่วย', revision: 'ข้อความแก้ไขครั้งที่', tasks: 'รายการงานที่ต้องทำ', orderNo: 'เลขที่คำสั่ง', orderDate: 'วันที่คำสั่ง', east: 'หนังสือประตูตะวันออก', royal: 'บันทึกเวร นรอ.' };
 function plx(p){ return p ? (p.rank ? p.rank + ' ' : '') + p.name + ' ' + p.surname : '-'; }
 function dmy(iso){ if (!iso) return 'ไม่มีกำหนด'; var a = iso.split('-'); return (+a[2]) + ' ' + DE.MONTHS_S[+a[1] - 1] + ' ' + String(+a[0] + 543).slice(2); }
@@ -6036,6 +6043,7 @@ var AGENT_HELP = 'คุณดูแลและจัดการระบบ�
   '{"type":"exempt","name":"ยศ ชื่อ สกุล","from":"yyyy-mm-dd","to":"yyyy-mm-dd หรือ null","reason":"เหตุ"}\n' +
   '{"type":"unexempt","name":"ชื่อ"}\n' +
   '{"type":"assign","list":"น.เวร","day":5,"name":"ชื่อผู้เข้าเวร"}\n' +
+  '(assign/swap/sub: ช่อง list ต้องเป็นบัญชีที่คนนั้นอยู่จริง — ถ้าผู้ใช้ไม่ระบุบัญชี ให้ดูจาก "บัญชีเวรของแต่ละคน" หรือบัญชีที่กำลังเปิดอยู่ ห้ามเดาบัญชีมั่ว)\n' +
   '{"type":"swap","list":"น.เวร","day1":5,"day2":12}\n' +
   '{"type":"sub","list":"น.เวร","day":5,"who":"ยศ ชื่อ สกุล ผู้เข้าแทน","phone":"08xxxxxxxx"}\n' +
   '{"type":"phone","name":"ชื่อ","phone":"08xxxxxxxx"}\n' +
@@ -6101,6 +6109,11 @@ function agPlan(A){
           l = agList(a.list); d = agDay(a.day); P = agFindPeople(a.name);
           if (!l) { it.err = 'ไม่พบบัญชี "' + a.list + '"'; break; } if (!d) { it.err = 'วันที่ไม่ถูกต้อง'; break; }
           var pp = P.filter(function(p){ return l.people.indexOf(p) >= 0; })[0] || l.people.find(function(x){ return P.some(function(p){ return DE.personKey(p) === DE.personKey(x); }); });
+          if (!pp && P.length) {
+            var cand = S.lists.filter(function(x){ return x.active !== false && x.people.some(function(q){ return P.some(function(p){ return DE.personKey(p) === DE.personKey(q); }); }); });
+            if (cand.length === 1) { l = cand[0]; pp = l.people.find(function(x){ return P.some(function(p){ return DE.personKey(p) === DE.personKey(x); }); }); }
+            else if (cand.length > 1) { it.err = pShort(P[0]) + ' ไม่อยู่ในบัญชี ' + l.short + ' (อยู่ใน ' + cand.map(function(x){ return x.short; }).join(', ') + ' — ระบุบัญชีด้วย)'; break; }
+          }
           if (!pp) { it.err = (P.length ? pShort(P[0]) + ' ไม่อยู่ในบัญชี ' + l.short : 'ไม่พบชื่อ "' + a.name + '"'); break; }
           var old = agWho(l, d);
           it.txt = '✏️ ' + l.short + ' วันที่ ' + d + ': ' + (old ? pShort(old) : '(ว่าง)') + ' → ' + pShort(pp);
@@ -6647,6 +6660,7 @@ var CH = {
   pf: function(t){ list(UI.setListId).people[+t.dataset.v][t.dataset.f] = t.value.trim(); save(); render(); },
   g: function(t){ S[t.dataset.f] = t.value; save(); render(); },
   rule: function(t){ S.rules[t.dataset.f] = t.checked; save(); render(); },
+  orient: function(t){ S.orient = S.orient || {}; S.orient[orKey()] = t.value; save(); render(); },
   coverTop: function(t){ var v = parseFloat(t.value); S.rules.coverTop = isFinite(v) && v > 0 ? Math.min(v, 100) : 0; save(); render(); },
   coverFirst: function(t){ S.rules.coverFirst = t.value === 'first'; save(); render(); },
   hol: function(t){ var def = DE.holidaysFor(S.y, S.m), cur = holidays(), o = {};
