@@ -1293,7 +1293,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.29-1700';
+var APP_VER = '2569.11.29-1730';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -4128,12 +4128,53 @@ function recordCont(nk){
   Object.keys(S.cont).sort().slice(0, -3).forEach(function(x){ delete S.cont[x]; });
 }
 function contChecks(add){
+  try { var PD = printDiff(); if (PD.length) add('warn', 'ตารางที่แก้มือในหน้าพิมพ์ไม่ตรงกับตารางในระบบ ' + PD.length + ' วัน (' + printDiffText(PD) + ') — ตอนกดเดือนถัดไปให้ติ๊ก ยึดตารางที่แก้มือ ไม่เช่นนั้นเดือนใหม่จะต่อจากตารางในระบบ', 'roster'); } catch (e) {}
   var C = (S.cont || {})[ym()]; if (!C) return;
   S.lists.forEach(function(l){
     if (l.active === false || l.external) return;
     var g = contSig(l), ok = C.some(function(c){ return c.next === g.next && c.order.length === g.order.length && c.order.every(function(k, i){ return k === g.order[i]; }); });
     if (!ok) add('warn', 'บัญชี ' + l.annex + ' ' + l.short + ': ลำดับรายชื่อ/คนเริ่มเวร ไม่ตรงกับที่ต่อจากสิ้นเดือนก่อน (อาจมีการแก้รายชื่อหลังขึ้นเดือนใหม่) — ตรวจสอบก่อนเสนอคำสั่ง', 'setup');
   });
+}
+// ---- ตารางที่แก้มือในหน้าพิมพ์ (pageEdits) vs ตารางในระบบ ----
+function printTable(l, k){
+  var h = ((S.pageEdits || {})[k] || {})['a:' + l.id]; if (!h) return null;
+  var doc = new DOMParser().parseFromString(h, 'text/html'), map = {}, bad = {}, rows = doc.querySelectorAll('table tbody tr');
+  for (var r = 0; r < rows.length; r++) {
+    var tr = rows[r], nm = tr.querySelector('td.nm'), sn = tr.querySelector('td.sn'); if (!nm || !sn) continue;
+    var key = DE.norm(DE.splitRank(nm.textContent).rest) + '|' + DE.norm(sn.textContent), dc = tr.querySelectorAll('td.dc');
+    for (var c = 0; c < dc.length; c++) {
+      var m = DE.toAr(dc[c].textContent).replace(/[✓✔]/g, '').match(/\d{1,2}/g) || [];
+      m.forEach(function(x){ x = +x; if (map[x] && map[x] !== key) bad[x] = 1; map[x] = key; });
+    }
+  }
+  return { map: map, bad: bad };
+}
+function printDiff(){
+  var out = [], k = ym(); if (!CACHE) return out;
+  S.lists.forEach(function(l){
+    if (l.active === false || l.external) return;
+    var T = printTable(l, k), r = CACHE.res[l.id]; if (!T || !r) return;
+    var keys = l.people.map(DE.personKey);
+    r.days.forEach(function(d){
+      if (!(d in T.map) || T.bad[d]) return;
+      var i = keys.indexOf(T.map[d]); if (i < 0 || r.byDay[d] === i) return;
+      out.push({ l: l, day: d, to: i, from: r.byDay[d] });
+    });
+  });
+  return out;
+}
+// นำตารางที่แก้มือเข้าระบบเป็น "สลับเวร" (overrides) เพื่อให้เดือนถัดไปต่อจากคนที่เข้าเวรจริง
+function adoptPrint(){
+  var D = printDiff(), k = ym(); if (!D.length) return 0;
+  S.overrides[k] = S.overrides[k] || {};
+  D.forEach(function(x){ var o = (S.overrides[k][x.l.id] = S.overrides[k][x.l.id] || {}); o[x.day] = x.l.people[x.to].id; });
+  compute();
+  return D.length;
+}
+function printDiffText(D){
+  var by = {}; D.forEach(function(x){ (by[x.l.short] = by[x.l.short] || []).push(x.day + ' ' + x.l.people[x.to].name); });
+  return Object.keys(by).map(function(n){ return n + ': วันที่ ' + by[n].join(', '); }).join(' • ');
 }
 function recordEdge(nk){
   // เก็บวันเข้าเวร ๘ วันสุดท้ายของเดือนนี้ ไว้ตรวจเวรติดกัน/วันหยุดติดกันข้ามเดือน
@@ -4188,6 +4229,8 @@ function nextMonthDlg(){
   var h = '<div class="modal"><div class="box" style="max-width:600px"><h2 style="margin:0 0 6px;font-size:17px">ไปจัดเวรเดือน ' + esc(DE.MONTHS_L[nx[1] - 1] + ' ' + be(nx[0])) + '</h2>' +
     '<div class="small">ระบบจะ: เริ่มต่อจากคนถัดจากผู้เข้าเวรวันสุดท้ายของแต่ละบัญชี' + (S.rules.autoRotate && rotAny() ? ' • วนผนวก ' + esc(rotGroupsAll().filter(function(g){ return g.length > 1; }).map(function(g){ return rotPath(g); }).join(' | ')) : '') + ' • ยกสิทธิ์งดเวรที่ยังไม่ได้ใช้ไปด้วย (กด ↶ ย้อนกลับได้)</div>';
   h += P.length ? '<div class="sec" style="margin-top:10px;font-weight:700">ตรวจก่อนไปเดือนถัดไป</div>' + P.map(function(c){ return '<div class="ci ' + c[0] + '"><span class="ic">' + (c[0] === 'bad' ? '⛔' : c[0] === 'warn' ? '⚠️' : 'ℹ️') + '</span><span>' + esc(c[1]) + '</span><button class="btn sm" data-act="nmGo" data-v="' + c[2] + '">ไปจัดการ</button></div>'; }).join('') : '<div class="ci ok" style="margin-top:10px">✅ พร้อมไปเดือนถัดไป</div>';
+  var PD = []; try { PD = printDiff(); } catch (e) {}
+  if (PD.length) h += '<div class="ci warn" style="display:block;margin-top:10px"><b>พบตารางที่แก้มือในหน้าพิมพ์ ไม่ตรงกับตารางในระบบ ' + PD.length + ' วัน</b><div class="small" style="margin:4px 0">' + esc(printDiffText(PD)) + '</div><label class="chk"><input type="checkbox" id="nmAdopt" checked> ยึดตารางที่แก้มือเป็นหลัก แล้วต่อเดือนถัดไปจากผู้เข้าเวรตามนั้น (แนะนำ — ป้องกันเวรซ้ำข้ามเดือน)</label></div>';
   h += '<div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-act="closeModal">ยกเลิก</button><button class="btn pri" data-act="nmOk">' + (P.some(function(c){ return c[0] !== 'info'; }) ? 'ไปเดือนถัดไปเลย' : 'ยืนยัน ไปเดือนถัดไป') + ' ▶</button></div></div></div>';
   document.getElementById('modal').innerHTML = h;
 }
@@ -6437,7 +6480,7 @@ var ACT = {
   pickList: function(t){ UI.listId = t.dataset.v; UI.editDay = null; render(); },
   pickSetList: function(t){ UI.setListId = t.dataset.v; render(); },
   prevMonth: prevMonth, nextMonth: function(){ nextMonthDlg(); },
-  nmOk: function(){ if (UI._nmBusy) return; UI._nmBusy = true; document.getElementById('modal').innerHTML = ''; try { nextMonth(); } finally { setTimeout(function(){ UI._nmBusy = false; }, 1500); } },
+  nmOk: function(){ if (UI._nmBusy) return; UI._nmBusy = true; var ad = document.getElementById('nmAdopt'), doAd = !!(ad && ad.checked); document.getElementById('modal').innerHTML = ''; try { if (doAd) adoptPrint(); nextMonth(); } finally { setTimeout(function(){ UI._nmBusy = false; }, 1500); } },
   nmGo: function(t){ document.getElementById('modal').innerHTML = ''; UI.tab = t.dataset.v; render(); },
   editDay: function(t, e){ if (e.target.tagName === 'SELECT' || e.target.tagName === 'OPTION') return; var d = +t.dataset.v; UI.editDay = UI.editDay === d ? null : d; render(); },
   toggleActive: function(t){ list(t.dataset.v).active = true; save(); render(); },
