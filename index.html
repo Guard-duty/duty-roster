@@ -1308,7 +1308,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.29-2200';
+var APP_VER = '2569.11.29-2250';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -1416,6 +1416,8 @@ function migrate(){
   try { if (!S.ftr2110) { S.ftr2110 = 1; S.lists.forEach(function(l){ if ((l.short === 'นายยาม' || l.short === 'ผช.นายาม') && String(l.footer || '').indexOf('ดูแลห้วง') < 0 && String(l.footer || '').indexOf('๒ จุด') >= 0) l.footer = l.footer + '\nดูแลห้วงปฏิบัติหน้าที่ นายยาม , ผช.นายยาม'; }); } } catch (e) {}
   try { if (!S.purgeA1850) { S.purgeA1850 = 1; var pk = S.y + '-' + (S.m < 10 ? '0' : '') + S.m, pe = (S.pageEdits || {})[pk], hh = (S.history || [])[(S.history || []).length - 1]; if (pe && hh && (hh.y * 12 + hh.m) + 1 === S.y * 12 + S.m) Object.keys(pe).forEach(function(x){ if (/^a:/.test(x)) delete pe[x]; }); } } catch (e) {}
   S.lists.forEach(function(l){ if (l.passEnabled === undefined) l.passEnabled = true; });
+  try { if (!S.ins27) { S.ins27 = 1; var iL = S.lists.find(function(l){ return l.short === 'ผช.ผบ.รก'; }), iF = iL && ((S.fixed || {})['2026-11'] || {})[iL.id];
+    if (iF && iF[27] === 'คุณานนท์|ตำตาด' && iF[28] === 'ฉัตรชัย|ฉ่ำบุญ' && iF[29] === 'จักรกฤษณ์|ชัยภักดี' && iF[30] === 'ณรงค์ฤทธิ์|ดีนาน' && iL.people.some(function(p){ return DE.personKey(p) === 'อานนท์|พานแก้ว'; })) { iF[30] = iF[29]; iF[29] = iF[28]; iF[28] = iF[27]; iF[27] = 'อานนท์|พานแก้ว'; } } } catch (e) {}
   try { if (!S.lk2130) { S.lk2130 = 1; var lkE = S.lists.find(function(l){ return l.short === 'ตะวันออก'; }), lkA = S.lists.find(function(l){ return l.short === 'นายยาม'; }), lkB = S.lists.find(function(l){ return l.short === 'ผช.นายาม' || l.short === 'ผช.นายยาม'; });
     if (lkE && lkA && lkB && !lkE.link) { lkE.link = { src: [lkA.id, lkB.id], ym: '2026-11', from: 8, to: 30 }; lkE.footer = String(lkE.footer || '').replace(/ในระหว่างวันที่ ๑๘ - ๓๐ ก\.ย\. ๖๙\s*อีก ๑ จุด/, 'ในระหว่างวันที่ ๘ - ๓๐ พ.ย. ๖๙ อีก ๑ จุด'); } } } catch (e) {}
   S.edits = S.edits || {};
@@ -1887,11 +1889,37 @@ function viewPrint(){
 }
 
 /* ---------- annex renderer (shared by preview + print + excel) ---------- */
+/* ตารางที่ล็อกตามไฟล์ที่ยื่น: เรียงแถวตาม "ลำดับวนจริงในไฟล์" (ไม่ใช่ลำดับในระบบ) แล้วแบ่งช่องวันตามรอบ — กันวันมั่ว */
+function fixedLayout(l, r){
+  var days = Object.keys(r.byDay).map(Number).sort(function(a, b){ return a - b; }), n = l.people.length;
+  if (!days.length) return null;
+  var seen = {}, base = [], late = [], endR1 = days.length;
+  for (var q = 0; q < days.length; q++) { var i = r.byDay[days[q]]; if (seen[i]) { endR1 = q; break; } seen[i] = 1; base.push(i); }
+  var firstDay = {}; days.forEach(function(d){ var i = r.byDay[d]; if (firstDay[i] == null) firstDay[i] = d; });
+  Object.keys(firstDay).map(Number).filter(function(i){ return !seen[i]; }).sort(function(a, b){ return firstDay[a] - firstDay[b]; }).forEach(function(i){ late.push(i); });
+  var order = base.slice();
+  late.forEach(function(i){
+    var d = firstDay[i], nx = r.byDay[d + 1], pv = r.byDay[d - 1], at;
+    if (nx != null && nx !== i && (at = order.indexOf(nx)) > 0) { order.splice(at, 0, i); return; }
+    if (pv != null && (at = order.indexOf(pv)) >= 0) { order.splice(at + 1, 0, i); return; }
+    order.push(i);
+  });
+  var inOrd = {}; order.forEach(function(i){ inOrd[i] = 1; });
+  for (var k = 0; k < n; k++) if (!inOrd[k]) { var pj = -1; for (var j0 = k - 1; j0 >= 0; j0--) if (inOrd[j0]) { pj = j0; break; } if (pj >= 0) order.splice(order.indexOf(pj) + 1, 0, k); else order.push(k); inOrd[k] = 1; }
+  var pos = {}; order.forEach(function(i, p){ pos[i] = p; });
+  var grid = {}, rd = {}, prev = -1, R = 0, cnt = {}, mx = 0;
+  days.forEach(function(d){ var i = r.byDay[d]; if (prev >= 0 && pos[i] <= prev) R++; rd[d] = R; prev = pos[i]; cnt[i] = (cnt[i] || 0) + 1; if (cnt[i] > mx) mx = cnt[i]; });
+  var compact = (R + 1) > mx + 1;
+  days.forEach(function(d){ var i = r.byDay[d], g = grid[i] = grid[i] || [], c = compact ? g.length : rd[d]; while (g.length <= c) g.push(null); g[c] = g[c] == null ? String(d) : g[c] + ',' + d; });
+  for (var j = 0; j < n; j++) if (!grid[j]) grid[j] = (r.grid[j] && r.grid[j][0] === '-') ? ['-'] : [];
+  return { order: order, grid: grid };
+}
 function annexModel(l){
   var r = CACHE.res[l.id], n = l.people.length, start = ((l.startIdx || 0) % (n || 1));
+  var FX = (r.isFixed && !linkOn(l)) ? fixedLayout(l, r) : null;
   var rows = l.people.map(function(p, i){
-    var g = r.grid[i] || [];
-    if (S.rules.rotateTop && i < start && !(r.isFixed && g[0] != null)) g = g.slice(1);
+    var g = FX ? (FX.grid[i] || []) : (r.grid[i] || []);
+    if (!FX && S.rules.rotateTop && i < start && !(r.isFixed && g[0] != null)) g = g.slice(1);
     var hasDuty = g.some(function(v){ return v && v !== '-'; });
     var openEnded = (r.remarks[i] || []).some(function(x){ return x.ex && !x.ex.to; });
     var rem = (r.remarks[i] || []).map(function(x){
@@ -1903,7 +1931,8 @@ function annexModel(l){
     var remS = rem.join(' / '); if (S.rules.thaiDigits) remS = T(remS);
     return { p: p, i: i, cells: g, absent: !hasDuty && openEnded && r.days.length > 0, rem: remS };
   });
-  if (S.rules.rotateTop && start) rows = rows.slice(start).concat(rows.slice(0, start));
+  if (FX) { var byI = {}; rows.forEach(function(x){ byI[x.i] = x; }); rows = FX.order.map(function(i){ return byI[i]; }).filter(Boolean); }
+  else if (S.rules.rotateTop && start) rows = rows.slice(start).concat(rows.slice(0, start));
   if (S.rules.absentBottom) {
     var a = rows.filter(function(x){ return !x.absent; }), b = rows.filter(function(x){ return x.absent; });
     b.forEach(function(x){ x.cells = []; });
