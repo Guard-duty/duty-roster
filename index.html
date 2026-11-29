@@ -1313,7 +1313,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.29-2510';
+var APP_VER = '2569.11.29-2540';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -1431,6 +1431,14 @@ function migrate(){
           var rr = { byDay: bd, grid: {} }; var lp = l.people.map(function(p){ return p.id; });
           if (fxResort(l, rr)) { mdone = true; return true; } return false; }); });
       if (mdone) S.revPend = S.y + '-' + (S.m < 10 ? '0' : '') + S.m; } } } catch (e) {}
+  try { if (!S.mt2910) { S.mt2910 = 1;
+    var isP = function(p, n){ return p && DE.norm(p.name) === DE.norm(n); };
+    S.lists.forEach(function(l){ var a = l.people.findIndex(function(p){ return isP(p, 'เมธี'); }), b = l.people.findIndex(function(p){ return isP(p, 'รังสรรค์'); });
+      if (a < 0 || b < 0 || a === b + 1) return;
+      var keep = (l.people[l.startIdx || 0] || {}).id, nxt = (l.people[(a + 1) % l.people.length] || {}).id; if (keep === (l.people[a] || {}).id) keep = nxt; var mp = l.people.splice(a, 1)[0]; b = l.people.findIndex(function(p){ return isP(p, 'รังสรรค์'); }); l.people.splice(b + 1, 0, mp);
+      var ni = l.people.findIndex(function(p){ return p.id === keep; }); if (ni >= 0) l.startIdx = ni;
+      (S.history || []).forEach(function(h){ var o = h.order && h.order[l.id]; if (!o) return; var ia = o.indexOf(mp.id), rid = (l.people[b] || {}).id, ib = o.indexOf(rid); if (ia < 0 || ib < 0) return; o.splice(ia, 1); o.splice(o.indexOf(rid) + 1, 0, mp.id); });
+    }); } } catch (e) {}
   try { if (!S.lk2130) { S.lk2130 = 1; var lkE = S.lists.find(function(l){ return l.short === 'ตะวันออก'; }), lkA = S.lists.find(function(l){ return l.short === 'นายยาม'; }), lkB = S.lists.find(function(l){ return l.short === 'ผช.นายาม' || l.short === 'ผช.นายยาม'; });
     if (lkE && lkA && lkB && !lkE.link) { lkE.link = { src: [lkA.id, lkB.id], ym: '2026-11', from: 8, to: 30 }; lkE.footer = String(lkE.footer || '').replace(/ในระหว่างวันที่ ๑๘ - ๓๐ ก\.ย\. ๖๙\s*อีก ๑ จุด/, 'ในระหว่างวันที่ ๘ - ๓๐ พ.ย. ๖๙ อีก ๑ จุด'); } } } catch (e) {}
   S.edits = S.edits || {};
@@ -3784,7 +3792,7 @@ function parseOrderSmart(txt, AP){
 }
 
 /* ===================== บันทึกการแก้ไข + สำเนาก่อน/หลังแก้ ===================== */
-var LOGSKIP = { revBase: 1, revPend: 1, fxm1: 1, orient: 1, rankSyncLog: 1, rotPending: 1, masterLog: 1, esign: 1, master: 1, edge: 1, dayHelp: 1, phones: 1, archive: 1, drive: 1, history: 1, changelog: 1, v: 1, y: 1, m: 1, lists: 1, exemptions: 1, tokens: 1, passOK: 1, overrides: 1, edits: 1, pageEdits: 1 };
+var LOGSKIP = { mt2910: 1, revBase: 1, revPend: 1, fxm1: 1, orient: 1, rankSyncLog: 1, rotPending: 1, masterLog: 1, esign: 1, master: 1, edge: 1, dayHelp: 1, phones: 1, archive: 1, drive: 1, history: 1, changelog: 1, v: 1, y: 1, m: 1, lists: 1, exemptions: 1, tokens: 1, passOK: 1, overrides: 1, edits: 1, pageEdits: 1 };
 var LOGNAME = { subs: 'ผู้เข้าเวรแทนในสรุปเวรประจำวัน', ownerLock: 'สิทธิ์ผู้ใช้ทั่วไป (ล็อกระบบ)', ownerHash: 'รหัสแก้ไขเจ้าของระบบ', fixed: 'ตารางล็อกตามไฟล์ที่ยื่น', msg: 'รูปแบบข้อความสรุปเวร', docs: 'ข้อมูลหนังสือ/คำสั่ง', signers: 'ผู้ลงนาม', claim: 'ชุดเบิกค่าเผชิญเหตุ', ord: 'เลขที่/วันที่คำสั่ง', rules: 'กฎการจัดเวร', holidays: 'วันหยุด', rotGroup: 'กลุ่มวนสถานที่', unit: 'ชื่อหน่วย', revision: 'ข้อความแก้ไขครั้งที่', tasks: 'รายการงานที่ต้องทำ', orderNo: 'เลขที่คำสั่ง', orderDate: 'วันที่คำสั่ง', east: 'หนังสือประตูตะวันออก', royal: 'บันทึกเวร นรอ.' };
 function plx(p){ return p ? (p.rank ? p.rank + ' ' : '') + p.name + ' ' + p.surname : '-'; }
 function dmy(iso){ if (!iso) return 'ไม่มีกำหนด'; var a = iso.split('-'); return (+a[2]) + ' ' + DE.MONTHS_S[+a[1] - 1] + ' ' + String(+a[0] + 543).slice(2); }
