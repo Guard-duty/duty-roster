@@ -1313,7 +1313,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.29-2610';
+var APP_VER = '2569.11.29-2640';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -1575,7 +1575,8 @@ function linkApply(){
     }
     var on = lk.ym === ym() && (lk.src || []).length;
     if (on && !lk.on) { lk.wasActive = l.active !== false; lk.on = true; }
-    if (!on && lk.on) { l.active = lk.wasActive !== false; lk.on = false; }
+    if (!on && lk.on) { l.active = true; lk.wasActive = true; lk.on = false; lk.ex1 = 1; }
+    if (!on && !lk.ex1 && lk.ym < ym()) { lk.ex1 = 1; l.active = true; }
     if (on) l.active = true;
   });
 }
@@ -1982,7 +1983,7 @@ function annexModel(l){
     l1: l.annex,
     l2: 'บัญชีรายชื่อ ' + l.title + ' ' + S.unit + ' ประจำเดือน ' + monthShort(S.y, S.m),
     l3: 'ประกอบคำสั่ง ' + S.unit + ' ที่ ' + ordNoTxt(14) + '/' + orderYear + '  ลง ' + ordDateTxt(),
-    footer: (l.footer || '').split('\n').map(function(s){ return s.trim(); }).filter(Boolean) };
+    footer: (l.footer || '').split('\n').map(function(s){ return s.trim(); }).filter(Boolean).filter(function(t){ return !(l.link && !linkOn(l) && /ในระหว่างวันที่|อีก ๑ จุด|ดูแลห้วง/.test(t)) && !(l.link && !linkOn(l) && /^ผู้ที่ปฏิบัติหน้าที่ นายยาม/.test(t)); }) };
   ['l1', 'l2', 'l3'].forEach(function(f){ if (E[f] != null) { M0[f] = E[f]; M0['ed_' + f] = true; } });
   return M0;
 }
