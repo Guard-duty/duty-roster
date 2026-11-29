@@ -1308,7 +1308,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.29-2100';
+var APP_VER = '2569.11.29-2200';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -1413,8 +1413,11 @@ function migrate(){
   S.tokens = S.tokens || []; S.overrides = S.overrides || {}; S.history = S.history || []; S.holidays = S.holidays || {};
   S.signers = S.signers || [{ head: 'ตรวจถูกต้อง', name: '', position: '' }];
   validState();
+  try { if (!S.ftr2110) { S.ftr2110 = 1; S.lists.forEach(function(l){ if ((l.short === 'นายยาม' || l.short === 'ผช.นายาม') && String(l.footer || '').indexOf('ดูแลห้วง') < 0 && String(l.footer || '').indexOf('๒ จุด') >= 0) l.footer = l.footer + '\nดูแลห้วงปฏิบัติหน้าที่ นายยาม , ผช.นายยาม'; }); } } catch (e) {}
   try { if (!S.purgeA1850) { S.purgeA1850 = 1; var pk = S.y + '-' + (S.m < 10 ? '0' : '') + S.m, pe = (S.pageEdits || {})[pk], hh = (S.history || [])[(S.history || []).length - 1]; if (pe && hh && (hh.y * 12 + hh.m) + 1 === S.y * 12 + S.m) Object.keys(pe).forEach(function(x){ if (/^a:/.test(x)) delete pe[x]; }); } } catch (e) {}
   S.lists.forEach(function(l){ if (l.passEnabled === undefined) l.passEnabled = true; });
+  try { if (!S.lk2130) { S.lk2130 = 1; var lkE = S.lists.find(function(l){ return l.short === 'ตะวันออก'; }), lkA = S.lists.find(function(l){ return l.short === 'นายยาม'; }), lkB = S.lists.find(function(l){ return l.short === 'ผช.นายาม' || l.short === 'ผช.นายยาม'; });
+    if (lkE && lkA && lkB && !lkE.link) { lkE.link = { src: [lkA.id, lkB.id], ym: '2026-11', from: 8, to: 30 }; lkE.footer = String(lkE.footer || '').replace(/ในระหว่างวันที่ ๑๘ - ๓๐ ก\.ย\. ๖๙\s*อีก ๑ จุด/, 'ในระหว่างวันที่ ๘ - ๓๐ พ.ย. ๖๙ อีก ๑ จุด'); } } } catch (e) {}
   S.edits = S.edits || {};
   if ((S.v || 1) < 2) {
     var NOPASS = ['น.ผบช.', 'น.ผู้ใหญ่', 'อุโมงค์ลม', 'โรงรถ', 'สระน้ำ'];
@@ -1535,10 +1538,61 @@ function fixedFor(l, k){
   var idx = {}; l.people.forEach(function(p, i){ idx[DE.personKey(p)] = i; });
   var o = {}; Object.keys(F).forEach(function(d){ var i = idx[F[d]]; o[d] = i == null ? -1 : i; }); return o;
 }
+
+/* ===== ผนวกที่ดึงรายชื่อจากบัญชีอื่น (เช่น ผนวก ท. ทิศตะวันออก ดึง นายยาม + ผช.นายยาม มาดูแลร่วมกัน ค่าเวรแบ่งเท่ากัน) ===== */
+function linkOn(l){ return !!(l && l.link && l.link.ym === ym() && (l.link.src || []).length); }
+function linkApply(){
+  S.lists.forEach(function(l){
+    var lk = l.link; if (!lk) return;
+    var on = lk.ym === ym() && (lk.src || []).length;
+    if (on && !lk.on) { lk.base = JSON.parse(JSON.stringify(l.people)); lk.wasActive = l.active !== false; lk.baseStart = l.startIdx || 0; lk.on = true; }
+    if (!on && lk.on) { if (lk.base) l.people = lk.base; l.startIdx = lk.baseStart || 0; l.active = lk.wasActive !== false; lk.on = false; delete lk.base; }
+    if (on) l.active = true;
+  });
+}
+function linkBuild(l, out){
+  var lk = l.link, k = ym(), nd = DE.dim(S.y, S.m), d1 = Math.max(1, +lk.from || 1), d2 = Math.min(nd, +lk.to || nd);
+  var srcs = (lk.src || []).map(list).filter(Boolean), keep = {}, order = [], F = {}, DH = {};
+  (l.people || []).forEach(function(p){ keep[p.id] = p; });
+  var pers = {}, P = [];
+  function add(src, p){ var key = DE.personKey(p); if (!pers[key]) { pers[key] = { id: 'lk' + p.id, rank: p.rank, name: p.name, surname: p.surname, note: '', _r: [] }; P.push(pers[key]); } if (pers[key]._r.indexOf(src.short) < 0) pers[key]._r.push(src.short); return pers[key]; }
+  for (var d = d1; d <= d2; d++) {
+    var got = [];
+    srcs.forEach(function(src){ var r = out[src.id], i = r && r.byDay[d]; if (i != null && src.people[i]) got.push({ src: src, p: src.people[i] }); });
+    if (!got.length) continue;
+    got.forEach(function(g){ add(g.src, g.p); });
+    F[d] = DE.personKey(got[0].p);
+    if (got.length > 1) DH[d] = got.slice(1).map(function(g){ return { key: DE.personKey(g.p), rank: g.p.rank, name: g.p.name, surname: g.p.surname, from: g.src.short }; });
+  }
+  P.forEach(function(p){ p.note = 'ดูแลร่วมกันจาก ' + p._r.join(' / '); delete p._r; });
+  l.people = P; l.startIdx = 0;
+  S.fixed = S.fixed || {}; S.fixed[k] = S.fixed[k] || {}; S.fixed[k][l.id] = F;
+  S.dayHelp = S.dayHelp || {}; S.dayHelp[k] = S.dayHelp[k] || {}; S.dayHelp[k][l.id] = DH;
+}
+function linkPost(l, r){
+  var k = ym(), DH = ((S.dayHelp || {})[k] || {})[l.id] || {}, idx = {}, days = {};
+  l.people.forEach(function(p, i){ idx[DE.personKey(p)] = i; });
+  Object.keys(r.byDay).forEach(function(d){ var i = r.byDay[d]; (days[i] = days[i] || []).push(+d); });
+  Object.keys(DH).forEach(function(d){ (DH[d] || []).forEach(function(x){ var i = idx[x.key]; if (i != null) (days[i] = days[i] || []).push(+d); }); });
+  r.grid = l.people.map(function(p, i){ return (days[i] || []).sort(function(a, b){ return a - b; }).map(String); });
+  r.unfilled = []; r.swaps = r.swaps || []; r.remarks = {};
+}
+function linkCard(l){
+  var lk = l.link || {}, on = linkOn(l), nd = DE.dim(S.y, S.m);
+  var opts = function(sel){ return '<option value="">— ไม่เลือก —</option>' + S.lists.filter(function(x){ return x.id !== l.id; }).map(function(x){ return '<option value="' + x.id + '"' + (sel === x.id ? ' selected' : '') + '>' + esc(x.annex + ' ' + x.short) + '</option>'; }).join(''); };
+  return '<details class="card"' + (on ? ' open' : '') + '><summary style="cursor:pointer;font-weight:700">🔗 ดึงรายชื่อจากบัญชีอื่น (ดูแลร่วมกัน แบ่งค่าเวรเท่ากัน)' + (on ? ' <span class="pill ok">ใช้อยู่เดือนนี้</span>' : '') + '</summary>' +
+    '<div class="small muted" style="margin:6px 0">ใช้กับผนวกที่ให้ผู้เข้าเวรของบัญชีอื่นมาดูแลด้วย เช่น ผนวก ท. ดึง "นายยาม" และ "ผช.นายยาม" ของแต่ละวัน มาอยู่ในผนวกนี้ ค่าเวรแบ่งกันคนละเท่า ๆ กัน (คนแรกคือหลัก คนที่สองคือผู้ช่วย)</div>' +
+    '<div class="row"><label class="chk"><input type="checkbox" data-ch="lkOn" data-l="' + l.id + '"' + (on ? ' checked' : '') + '> ใช้ในเดือน ' + esc(monthShort(S.y, S.m)) + '</label>' +
+    '<label>บัญชีที่ ๑ (หลัก) <select data-ch="lkA" data-l="' + l.id + '">' + opts((lk.src || [])[0]) + '</select></label>' +
+    '<label>บัญชีที่ ๒ <select data-ch="lkB" data-l="' + l.id + '">' + opts((lk.src || [])[1]) + '</select></label>' +
+    '<label>ตั้งแต่วันที่ <input type="number" min="1" max="' + nd + '" style="width:64px" data-ch="lkFrom" data-l="' + l.id + '" value="' + (lk.from || 1) + '"></label>' +
+    '<label>ถึงวันที่ <input type="number" min="1" max="' + nd + '" style="width:64px" data-ch="lkTo" data-l="' + l.id + '" value="' + (lk.to || nd) + '"></label></div></details>';
+}
 function compute(){
   var k = ym(), hol = holidays(), out = {}, byDayKey = {}, EX = effEx();
   var toks = S.tokens.filter(function(t){ return t.ym === k; });
-  S.lists.forEach(function(l){
+  try { linkApply(); } catch (e) {}
+  var doList = function(l){
     var ctx = { y: S.y, m: S.m, holidays: hol, exemptions: EX,
       tokens: toks.filter(function(t){ return !t.listId || t.listId === l.id; }),
       rules: { passEnabled: S.rules.passEnabled && l.passEnabled !== false, weekendMode: S.rules.weekendMode || 'turns', passConfirm: S.rules.passConfirm !== false },
@@ -1546,7 +1600,9 @@ function compute(){
       overrides: (S.overrides[k] || {})[l.id] || {}, fixed: fixedFor(l, k) || (l.external ? {} : null) };
     var r = DE.schedule(l, ctx);
     if (l.external) { r.extUnf = r.unfilled; r.unfilled = []; }
+    if (linkOn(l)) linkPost(l, r);
     out[l.id] = r;
+    if (linkOn(l)) return;
     if (l.active === false) return;
     var DH = ((S.dayHelp || {})[k] || {})[l.id] || {};
     Object.keys(DH).forEach(function(d){ var xs = DH[d] || [], i = r.byDay[d]; if (!xs.length || i == null) return;
@@ -1558,7 +1614,9 @@ function compute(){
       (byDayKey[d] = byDayKey[d] || {});
       (byDayKey[d][pk] = byDayKey[d][pk] || []).push(l.short);
     });
-  });
+  };
+  S.lists.forEach(function(l){ if (!linkOn(l)) doList(l); });
+  S.lists.forEach(function(l){ if (linkOn(l)) { try { linkBuild(l, out); } catch (e) {} doList(l); } });
   var conflicts = [];
   Object.keys(byDayKey).forEach(function(d){
     Object.keys(byDayKey[d]).forEach(function(pk){
@@ -1695,8 +1753,8 @@ function viewRoster(){
   h += '</div><div class="legend"><span><i style="background:var(--sat)"></i>วันเสาร์</span><span><i style="background:var(--sun)"></i>วันอาทิตย์</span><span><i style="background:var(--hol)"></i>วันหยุดราชการ</span><span><i style="box-shadow:inset 0 0 0 2px #6b8cc7"></i>สลับเวรด้วยมือ</span><span>⚠️ เข้าเวรซ้อนบัญชีอื่น</span></div></div>';
   // preview
   if (S.rotPending === ym() && rotGroupOf(l.id) >= 0) h += '<div class="notice" style="margin-top:10px;background:#fff1cc;border-color:#f0c75e">🔄 <b>เดือนนี้ยังไม่ได้วนรายชื่อผนวก ' + esc(rotPath()) + '</b> — รายชื่อยังเป็นชุดเดิมของเดือนก่อน <button class="btn sm pri" data-act="rotFix">วนรายชื่อให้ถูกต้องตอนนี้</button> <button class="btn sm" data-act="rotSkip">ไม่ต้องวน</button></div>';
-  if (!l.external && fixedFor(l, ym())) h += '<div class="notice" style="margin-top:10px">📄 <b>เดือนนี้ใช้ตารางเวรตามไฟล์ที่ยื่น (ล็อกไว้)</b> — เมื่อกด "เดือนถัดไป" ระบบจะเริ่มต่อจากคนถัดจากผู้เข้าเวรวันสุดท้าย และวนผนวก ง → ซ → ด ให้อัตโนมัติ <button class="btn sm" data-act="unfix" data-v="' + l.id + '">ปลดล็อก ให้ระบบจัดเอง</button></div>';
-  h += (l.external ? garageCard(l) : '') + wkOnlyNote(l) + dhSummary(l) + (l.external ? '' : exToolsHtml(l) + exCardHtml(l)) + helpCard(l);
+  if (!l.external && !linkOn(l) && fixedFor(l, ym())) h += '<div class="notice" style="margin-top:10px">📄 <b>เดือนนี้ใช้ตารางเวรตามไฟล์ที่ยื่น (ล็อกไว้)</b> — เมื่อกด "เดือนถัดไป" ระบบจะเริ่มต่อจากคนถัดจากผู้เข้าเวรวันสุดท้าย และวนผนวก ง → ซ → ด ให้อัตโนมัติ <button class="btn sm" data-act="unfix" data-v="' + l.id + '">ปลดล็อก ให้ระบบจัดเอง</button></div>';
+  h += (l.external ? garageCard(l) : '') + wkOnlyNote(l) + dhSummary(l) + (l.external || linkOn(l) ? '' : exToolsHtml(l) + exCardHtml(l)) + (linkOn(l) ? '' : helpCard(l)) + linkCard(l);
   var pv = UI.preview || 'annex';
   var pp = pv === 'pay' ? (l.rate ? [pg('p:' + l.id, renderPay(l), 'ใบตอบแทนเวร • ' + l.annex + ' ' + l.short)] : null) : [pg('a:' + l.id, renderAnnex(l), 'บัญชีเวร • ' + l.annex + ' ' + l.short)];
   h += '<div class="card"><div class="hx"><h2 style="margin:0">ตัวอย่างเอกสาร</h2><div class="seg"><button class="' + (pv === 'annex' ? 'on' : '') + '" data-act="preview" data-v="annex">บัญชีเวร (ต้นเดือน)</button><button class="' + (pv === 'pay' ? 'on' : '') + '" data-act="preview" data-v="pay">ใบตอบแทนเวร (สิ้นเดือน)</button></div></div>' + shareBar() +
@@ -2842,7 +2900,7 @@ function exNoteSug(l){
 // เวรที่จะถูกงด (เดือนนี้) ถ้างดช่วงนี้
 function exCurList(){ var l = list(UI.listId); return l && !l.external ? l : S.lists.find(function(x){ return !x.external && x.active !== false; }); }
 function exImpact(key, f, t){
-  var out = []; S.lists.forEach(function(l){ if (l.active === false || l.external) return; var r = CACHE.res[l.id]; if (!r) return;
+  var out = []; S.lists.forEach(function(l){ if (l.active === false || l.external || linkOn(l)) return; var r = CACHE.res[l.id]; if (!r) return;
     var ds = []; Object.keys(r.byDay).forEach(function(d){ var i = r.byDay[d]; if (i == null || !l.people[i] || DE.personKey(l.people[i]) !== key) return; var iso = DE.iso(S.y, S.m, +d); if ((!f || iso >= f) && (!t || iso <= t)) ds.push(+d); });
     if (ds.length) out.push({ l: l, days: ds.sort(function(x, y){ return x - y; }) }); });
   return out;
@@ -4148,7 +4206,7 @@ function contSig(l){
 // เก็บ "ลำดับรายชื่อ + คนที่ถึงคิวต่อ" ของทุกบัญชี ณ สิ้นเดือน (ก่อนวนผนวก) เพื่อตรวจว่าเดือนถัดไปต่อจากเดือนก่อนจริง
 function recordCont(nk){
   var sigs = [];
-  S.lists.forEach(function(l){ if (l.active === false || l.external) return; var g = contSig({ people: l.people, startIdx: CACHE.res[l.id].nextStart }); g.from = l.short; sigs.push(g); });
+  S.lists.forEach(function(l){ if (l.active === false || l.external || linkOn(l)) return; var g = contSig({ people: l.people, startIdx: CACHE.res[l.id].nextStart }); g.from = l.short; sigs.push(g); });
   S.cont = S.cont || {}; S.cont[nk] = sigs;
   Object.keys(S.cont).sort().slice(0, -3).forEach(function(x){ delete S.cont[x]; });
 }
@@ -4156,7 +4214,7 @@ function contChecks(add){
   try { var PD = printDiff(); if (PD.length) add('warn', 'ตารางที่แก้มือในหน้าพิมพ์ไม่ตรงกับตารางในระบบ ' + PD.length + ' วัน (' + printDiffText(PD) + ') — ตอนกดเดือนถัดไปให้ติ๊ก ยึดตารางที่แก้มือ ไม่เช่นนั้นเดือนใหม่จะต่อจากตารางในระบบ', 'roster'); } catch (e) {}
   var C = (S.cont || {})[ym()]; if (!C) return;
   S.lists.forEach(function(l){
-    if (l.active === false || l.external) return;
+    if (l.active === false || l.external || linkOn(l)) return;
     var g = contSig(l), ok = C.some(function(c){ return c.next === g.next && c.order.length === g.order.length && c.order.every(function(k, i){ return k === g.order[i]; }); });
     if (!ok) add('warn', 'บัญชี ' + l.annex + ' ' + l.short + ': ลำดับรายชื่อ/คนเริ่มเวร ไม่ตรงกับที่ต่อจากสิ้นเดือนก่อน (อาจมีการแก้รายชื่อหลังขึ้นเดือนใหม่) — ตรวจสอบก่อนเสนอคำสั่ง', 'setup');
   });
@@ -4178,7 +4236,7 @@ function printTable(l, k){
 function printDiff(){
   var out = [], k = ym(); if (!CACHE) return out;
   S.lists.forEach(function(l){
-    if (l.active === false || l.external) return;
+    if (l.active === false || l.external || linkOn(l)) return;
     var T = printTable(l, k), r = CACHE.res[l.id]; if (!T || !r) return;
     var keys = l.people.map(DE.personKey);
     r.days.forEach(function(d){
@@ -6668,6 +6726,11 @@ var CH = {
   g: function(t){ S[t.dataset.f] = t.value; save(); render(); },
   rule: function(t){ S.rules[t.dataset.f] = t.checked; save(); render(); },
   orient: function(t){ S.orient = S.orient || {}; S.orient[orKey()] = t.value; save(); render(); },
+  lkOn: function(t){ var l = list(t.dataset.l); if (!l) return; l.link = l.link || { src: [], from: 1, to: 0 }; l.link.ym = t.checked ? ym() : ''; compute(); save(); render(); },
+  lkA: function(t){ var l = list(t.dataset.l); if (!l) return; l.link = l.link || { src: [], from: 1, to: 0 }; l.link.src = [t.value, (l.link.src || [])[1] || ''].filter(Boolean); compute(); save(); render(); },
+  lkB: function(t){ var l = list(t.dataset.l); if (!l) return; l.link = l.link || { src: [], from: 1, to: 0 }; l.link.src = [(l.link.src || [])[0] || '', t.value].filter(Boolean); compute(); save(); render(); },
+  lkFrom: function(t){ var l = list(t.dataset.l); if (!l) return; l.link = l.link || { src: [], from: 1, to: 0 }; l.link.from = Math.max(1, +t.value || 1); compute(); save(); render(); },
+  lkTo: function(t){ var l = list(t.dataset.l); if (!l) return; l.link = l.link || { src: [], from: 1, to: 0 }; l.link.to = +t.value || 0; compute(); save(); render(); },
   coverTop: function(t){ var v = parseFloat(t.value); S.rules.coverTop = isFinite(v) && v > 0 ? Math.min(v, 100) : 0; save(); render(); },
   coverFirst: function(t){ S.rules.coverFirst = t.value === 'first'; save(); render(); },
   hol: function(t){ var def = DE.holidaysFor(S.y, S.m), cur = holidays(), o = {};
