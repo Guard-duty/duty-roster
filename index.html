@@ -1502,7 +1502,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-1530';
+var APP_VER = '2569.11.30-1600';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -5148,6 +5148,7 @@ function cmpEntries(l){ return logFor(l).filter(function(c){ return !(c.items ||
 function cmpCard(l, pv){
   UI.cmpSideActive = false; UI.cmpMarks = [];
   var L = cmpEntries(l);
+  if (!S.revision && !revInfo(l).n) L = [];
   if (!L.length) return '<div class="cmpnote muted small">🕘 ยังไม่มีการแก้ไขบัญชีนี้ในเดือนนี้ — เมื่อมีการแก้ ระบบจะไฮไลต์จุดที่เปลี่ยนในเอกสารให้</div>';
   var c = L.find(function(x){ return x.id === UI.cmpId; }) || L[0], cp = UI.cp[c.id];
   if (cp === undefined) { UI.cp[c.id] = null; cpGet(c.id).then(function(v){ UI.cp[c.id] = v || false; if (UI.tab === 'roster') render(); }); }
