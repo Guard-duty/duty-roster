@@ -1502,7 +1502,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-1500';
+var APP_VER = '2569.11.30-1530';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -2247,6 +2247,7 @@ function viewPrint(){
     '<div class="seg"><button class="' + (doc === 'annex' ? 'on' : '') + '" data-act="doc" data-v="annex">บัญชีเวร (ประกอบคำสั่ง)</button><button class="' + (doc === 'pay' ? 'on' : '') + '" data-act="doc" data-v="pay">ใบตอบแทนเวร (สิ้นเดือน)</button></div></div><div style="height:10px"></div>';
   if (inFrame) h += '<div class="notice">ถ้ากดพิมพ์แล้วไม่มีหน้าต่างพิมพ์ขึ้นมา ให้เปิดไฟล์ <b>ระบบจัดเวร.html</b> ด้วย Chrome หรือ Edge บนคอมพิวเตอร์ แล้วกดพิมพ์จากในไฟล์ (ข้อมูลสำรอง/นำเข้าได้ที่หน้า ตั้งค่า)</div>';
   h += '<div class="row">' + avail.map(function(l){ return '<label class="chk" style="margin-right:8px"><input type="checkbox" data-ch="printSel" data-v="' + l.id + '"' + (UI.printSel[l.id] ? ' checked' : '') + '> ' + esc(l.annex + ' ' + l.short) + '</label>'; }).join('') + '</div>' +
+    '<div class="row" style="margin-top:8px;align-items:flex-end"><label class="field">คำสั่งที่<input type="text" data-ch="ord" data-f="no" value="' + esc(ordInfo().no) + '" placeholder="เว้นว่างไว้เขียนมือ" style="width:130px"></label><label class="field">ลงวันที่ (กรณีไม่ใช่สิ้นเดือน)<input type="date" data-ch="ordD" value="' + esc(ordInfo().iso || '') + '"></label><button class="btn sm" data-act="ordAuto" title="ใช้วันสิ้นเดือนอัตโนมัติ">↺ สิ้นเดือนอัตโนมัติ</button><span class="muted small">หัวบัญชีทุกผนวกจะขึ้น: ประกอบคำสั่ง … ที่ ' + esc(ordInfo().no || '…') + ' ลง <b>' + esc(ordDateTxt()) + '</b></span></div>' +
     (doc === 'pay' ? '<div class="row" style="margin-top:8px"><label class="chk"><input type="checkbox" data-ch="paySum"' + (UI.paySum !== false ? ' checked' : '') + '> เพิ่มหน้าสรุปรวมทุกบัญชี</label></div>' : '') +
     '<div class="row" style="margin-top:10px"><button class="btn red" data-act="doPrint">🖨️ พิมพ์ (' + (sel.length + (doc === 'pay' && UI.paySum !== false && sel.length ? 1 : 0)) + ' หน้า)</button><button class="btn" data-act="exportXls">⬇ ส่งออก Excel</button>' +
     '<button class="btn sm" data-act="selAll" data-v="1">เลือกทั้งหมด</button><button class="btn sm" data-act="selAll" data-v="0">ไม่เลือก</button>' +
@@ -8029,6 +8030,7 @@ if (!window.__cdrag) { window.__cdrag = 1; (function(){ var dg = null;
 })(); }
 function stagRe(){ setTimeout(function(){ var b = document.querySelector('.modal .box'), st = b ? b.scrollTop : 0; stagDlg(); var b2 = document.querySelector('.modal .box'); if (b2) b2.scrollTop = st; }, 0); }
 var STAG_ACT = {
+  ordAuto: function(){ var o = ordInfo(); o.date = ''; delete o.iso; save(); render(); toast('ใช้วันสิ้นเดือนอัตโนมัติ'); },
   revReset: function(){ showConfirm('ตั้งตารางทุกผนวกของเดือนนี้ให้เป็น "ยังไม่มีการแก้ไข"? (บรรทัด แก้ไขครั้งที่ จะหายไป จนกว่าจะมีการแก้ไขครั้งถัดไป)', function(){ try { S.revision = ''; compute(); revBaseSet(); } catch (e) {} save(); render(); toast('ตั้งเป็นยังไม่มีการแก้ไขแล้ว'); }); },
   exDelItem: function(t){ var e = S.exemptions.find(function(x){ return x.id === t.dataset.v; }); if (!e) return; showConfirm('ลบการงดเวรของ ' + (e.label || e.key) + ' (' + DE.thDate(e.from) + (e.to && e.to !== e.from ? ' – ' + DE.thDate(e.to) : '') + ') ?', function(){ S.exemptions = S.exemptions.filter(function(x){ return x.id !== e.id; }); save(); render(); toast('ลบการงดเวรแล้ว — จัดเวรใหม่ให้'); }); },
   satDlg: function(t){ satDlg(t.dataset.v); }, satSave: function(t){ satSave(t.dataset.v); },
@@ -8049,6 +8051,7 @@ var STAG_ACT = {
   stImg: function(){ var p = document.getElementById('stPaper'); if (!p) return; toast('กำลังสร้างรูป…'); pageToCanvas(p).then(canvasBlob).then(function(b){ dlBlob(b, 'ป้ายกรุณาลงนาม.png'); toast('บันทึกรูปแล้ว'); }).catch(function(){ toast('สร้างรูปไม่สำเร็จ — ใช้พิมพ์แทน'); }); }
 };
 var STAG_CH = {
+  ordD: function(t){ var o = ordInfo(), v = t.value; if (!v) { o.date = ''; delete o.iso; } else { var p = v.split('-'); o.iso = v; o.date = th(+p[2]) + ' ' + thShort(+p[0], +p[1]); } save(); render(); },
   satP: function(t){ var s = document.getElementById('stD'); if (s) s.innerHTML = satDaysOpts(t.dataset.v, t.value); },
   mvT: function(t){ var s = document.getElementById('mvPos'); if (s) s.innerHTML = mvPosOpts(t.value, document.getElementById('mvP').value); },
   cBand: function(t){ stagOpt().cBand = t.value; stagRe(); }, cLbl: function(t){ stagOpt().cLbl = t.value; stagRe(); }, cStatT: function(t){ stagOpt().cStatT = t.value; stagRe(); }, cGlue: function(t){ stagOpt().cGlue = t.value; stagRe(); },
