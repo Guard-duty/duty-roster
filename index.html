@@ -1502,7 +1502,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-1730';
+var APP_VER = '2569.11.30-1745';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -2381,7 +2381,7 @@ function sigHtml(dtYM){
     var pos = String(s.position || '').split('\n').filter(function(x){ return x.trim(); });
     var dt = s.date != null && s.date !== '' ? s.date : monthShort(dtYM[0], dtYM[1]);
     return '<div class="sig">' + (s.head ? '<div class="h">' + esc(s.head) + '</div>' : '') +
-      '<div class="ln' + (esignFor(s.name) ? ' esl' : '') + '" style="margin-top:18px">' + esc(s.rank || '') + (esignFor(s.name) ? esignImg(esignFor(s.name)) : '') + '</div>' +
+      '<div class="ln' + (esignFor(s.name) ? ' esl' : '') + '" style="margin-top:18px;padding-right:8.5em">' + esc(s.rank || '') + (esignFor(s.name) ? esignImg(esignFor(s.name)) : '') + '</div>' +
       '<div class="ln">( ' + (s.name ? esc(s.name) : ' '.repeat(40)) + ' )</div>' +
       pos.map(function(x){ return '<div class="ln">' + esc(x) + '</div>'; }).join('') +
       '<div class="ln">' + esc(dt) + '</div></div>';
@@ -7610,7 +7610,7 @@ function dSigHtml(){
   var es = esignFor(s.name), pos = String(s.position || '').split('\n').filter(function(x){ return x.trim(); });
   var dt = s.date ? s.date : ' '.repeat(8) + monthShort(S.y, S.m);
   return '<div class="dsigs"><div class="dsig">' + (s.head ? '<div class="h">' + esc(s.head) + '</div>' : '') +
-    '<div class="ln">' + esc(s.rank || '') + (es ? esignImg(es) : '') + '</div>' +
+    '<div class="ln" style="padding-right:8.5em">' + esc(s.rank || '') + (es ? esignImg(es) : '') + '</div>' +
     '<div class="ln">( ' + (s.name ? esc(s.name) : ' '.repeat(40)) + ' )</div>' + pos.map(function(x){ return '<div class="ln">' + esc(x) + '</div>'; }).join('') +
     '<div class="ln">' + esc(dt) + '</div></div></div>';
 }
