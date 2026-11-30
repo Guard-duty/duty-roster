@@ -1502,7 +1502,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-1600';
+var APP_VER = '2569.11.30-1620';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -5174,7 +5174,7 @@ function markCmp(){
   var N = UI.cmpMarks || []; if (!N.length || UI.tab !== 'roster') return;
   var target = Array.from(document.querySelectorAll('#main .paperwrap')).filter(function(w){ return !w.closest('.cmpcols') || w.closest('.cmpcols > div:last-child'); });
   target.forEach(function(w){ w.querySelectorAll('.paper tr').forEach(function(tr){ var t = tr.textContent;
-    if (N.some(function(n){ return t.indexOf(n.name) >= 0 && t.indexOf(n.surname) >= 0; })) { tr.classList.add('chg'); var td = tr.querySelector('td'); if (td && !td.querySelector('.tick')) td.insertAdjacentHTML('afterbegin', '<span class="tick" title="แก้ไขจากครั้งก่อน">✓</span>'); } }); });
+    if (N.some(function(n){ return t.indexOf(n.name) >= 0 && t.indexOf(n.surname) >= 0; })) { tr.classList.add('chg'); } }); });
 }
 
 /* ===================== แก้ไขระบบวน (หน้าตารางเวร) ===================== */
