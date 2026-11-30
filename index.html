@@ -1504,7 +1504,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-1955';
+var APP_VER = '2569.11.30-2005';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -2722,7 +2722,7 @@ function doPrint(ids, doc){
 /* ---------- official documents (Word) ---------- */
 var MONTHS_F = DE.MONTHS_L;
 var WDAY_F = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
-function th(n){ var im = [], t = String(n).replace(/<img[^>]*>/g, function(m){ im.push(m); return '\u0001' + (im.length - 1) + '\u0002'; }); t = DE.toTh(t); return t.replace(/\u0001(\d+)\u0002/g, function(m, i){ return im[+i]; }); }
+function th(n){ var im = [], t = String(n).replace(/<img[^>]*>/g, function(m){ im.push(m); return '\u0001' + 'x'.repeat(im.length) + '\u0002'; }); t = DE.toTh(t); return t.replace(/\u0001(x+)\u0002/g, function(m, x){ return im[x.length - 1]; }); }
 function thShort(y, m){ return DE.MONTHS_S[m - 1] + ' ' + th(String(be(y)).slice(2)); }
 function prepYM(){ return prevYM(S.y, S.m); }
 function memoM(){ var pm = prepYM(); return S.docs.memoM || thShort(pm[0], pm[1]); }
