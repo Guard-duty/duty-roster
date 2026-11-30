@@ -159,7 +159,8 @@ table.t tr.dim td{opacity:.5}
 .annex .sig{min-width:250px}
 .annex .sig .h{margin-bottom:0}
 .annex .sig .ln{text-align:center}
-.ln.nm,.ln.ps,.ln.dt{text-align:left!important;white-space:nowrap}.ln.nm{padding-left:8.1em}.ln.ps{padding-left:6.4em}.ln.dt{padding-left:13.3em}
+.hw{position:relative;width:fit-content;padding-bottom:1.4em;text-align:left}.hw .h{line-height:1.4em;margin:0!important}.hw .rk{position:absolute;left:100%;bottom:0;line-height:1.4em;white-space:nowrap}
+.ln.nm,.ln.ps,.ln.dt{text-align:left!important;white-space:nowrap}.ln.nm{padding-left:8em}.ln.ps{padding-left:6.8em}.ln.dt{padding-left:12.5em}
 .annex.editing [contenteditable]{outline:1px dashed #b9c7a0;outline-offset:-1px;cursor:text}
 .annex.editing [contenteditable]:focus{outline:2px solid #6b8cc7;background:#f3f7ff}
 .paper .annex [data-edited]{background:#fff6c9}
@@ -1503,7 +1504,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-1910';
+var APP_VER = '2569.11.30-1950';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -1658,6 +1659,11 @@ function migrate(){
   try { if (!S.pc3017) { S.pc3017 = 1; var pe = S.pageEdits || {}; Object.keys(pe).forEach(function(m){ Object.keys(pe[m] || {}).forEach(function(k){ if (typeof pe[m][k] === 'string') pe[m][k] = pgClean(pe[m][k]); }); }); } } catch (e) {}
   try { if (!S.sg3011) { S.sg3011 = 1; var sg0 = (S.signers || [])[0]; if (sg0 && /พีรภัทร/.test(sg0.name || '')) { sg0.rank = 'ร.ต.หญิง'; sg0.name = 'เบญจพร  ฝ่ายทะแสง'; sg0.position = 'ครู รร.สพศ.ศสพ.\nปฏิบัติหน้าที่นายทหารธุรการ รร.สพศ.ศสพ.'; sg0.date = ''; } } } catch (e) {}
   try { if (!S.sg3012) { S.sg3012 = 1; var sg1 = (S.signers || [])[0]; if (sg1 && /เบญจพร/.test(sg1.name || '')) { sg1.name = 'เบญจพร\u00a0\u00a0\u00a0\u00a0ฝ่ายทะแสง'; sg1.position = 'ครู รร.สพศ.ศสพ.ปฏิบัติหน้าที่\nนายทหารธุรการ รร.สพศ.ศสพ.'; } } } catch (e) {}
+  try { if (!S.pg3013) { S.pg3013 = 1; var pe3 = S.pageEdits || {};
+    Object.keys(pe3).forEach(function(mk){ var mm = /^(\d{4})-(\d{2})$/.exec(mk); if (!mm) return; Object.keys(pe3[mk] || {}).forEach(function(k){ var h = pe3[mk][k]; if (typeof h !== 'string' || h.indexOf('พีรภัทร') < 0 || h.indexOf('class="sigs"') < 0) return;
+      var t = document.createElement('template'); t.innerHTML = h; t.content.querySelectorAll('.sigs').forEach(function(e){ var n = document.createElement('template'); var sh = sigHtml(prevYM(+mm[1], +mm[2])); sh = th(sh); n.innerHTML = sh; e.replaceWith(n.content); }); pe3[mk][k] = t.innerHTML; }); });
+    var ck = ym(), gone = (S.changelog || []).filter(function(c){ return c.ym === ck; }).map(function(c){ return c.id; }); S.changelog = (S.changelog || []).filter(function(c){ return c.ym !== ck; }); try { cpDel(gone); } catch (e) {}
+    S.revPend = ck; } } catch (e) {}
   try { if (!S.lk2130) { S.lk2130 = 1; var lkE = S.lists.find(function(l){ return l.short === 'ตะวันออก'; }), lkA = S.lists.find(function(l){ return l.short === 'นายยาม'; }), lkB = S.lists.find(function(l){ return l.short === 'ผช.นายาม' || l.short === 'ผช.นายยาม'; });
     if (lkE && lkA && lkB && !lkE.link) { lkE.link = { src: [lkA.id, lkB.id], ym: '2026-11', from: 8, to: 30 }; lkE.footer = String(lkE.footer || '').replace(/ในระหว่างวันที่ ๑๘ - ๓๐ ก\.ย\. ๖๙\s*อีก ๑ จุด/, 'ในระหว่างวันที่ ๘ - ๓๐ พ.ย. ๖๙ อีก ๑ จุด'); } } } catch (e) {}
   S.edits = S.edits || {};
@@ -2383,8 +2389,7 @@ function sigHtml(dtYM){
   return '<div class="sigs">' + sg.map(function(s){
     var pos = String(s.position || '').split('\n').filter(function(x){ return x.trim(); });
     var dt = s.date != null && s.date !== '' ? s.date : monthShort(dtYM[0], dtYM[1]);
-    return '<div class="sig">' + (s.head ? '<div class="h">' + esc(s.head) + '</div>' : '') +
-      '<div class="ln' + (esignFor(s.name) ? ' esl' : '') + '" style="margin-top:0;text-align:left">' + (s.head ? '<span style="visibility:hidden">' + esc(s.head) + '</span>' : '') + esc(s.rank || '') + (esignFor(s.name) ? esignImg(esignFor(s.name)) : '') + '</div>' +
+    return '<div class="sig"><div class="hw">' + (s.head ? '<div class="h">' + esc(s.head) + '</div>' : '') + '<div class="rk' + (esignFor(s.name) ? ' esl' : '') + '">' + esc(s.rank || '') + (esignFor(s.name) ? esignImg(esignFor(s.name)) : '') + '</div></div>' +
       '<div class="ln nm">(' + (s.name ? esc(s.name) : ' '.repeat(40)) + ')</div>' +
       pos.map(function(x){ return '<div class="ln ps">' + esc(x) + '</div>'; }).join('') +
       '<div class="ln dt">' + esc(dt) + '</div></div>';
@@ -4394,7 +4399,7 @@ function parseOrderSmart(txt, AP){
 }
 
 /* ===================== บันทึกการแก้ไข + สำเนาก่อน/หลังแก้ ===================== */
-var LOGSKIP = { sg3012: 1, sg3011: 1, pc3017: 1, ex3016: 1, ex3015: 1, ex3012: 1, ex3011: 1, mv3011: 1, moves: 1, mt2910: 1, revBase: 1, revPend: 1, fxm1: 1, rankSyncLog: 1, rotPending: 1, masterLog: 1, esign: 1, master: 1, edge: 1, dayHelp: 1, phones: 1, archive: 1, drive: 1, history: 1, changelog: 1, v: 1, y: 1, m: 1, lists: 1, exemptions: 1, tokens: 1, passOK: 1, overrides: 1, edits: 1, pageEdits: 1 };
+var LOGSKIP = { pg3013: 1, sg3012: 1, sg3011: 1, pc3017: 1, ex3016: 1, ex3015: 1, ex3012: 1, ex3011: 1, mv3011: 1, moves: 1, mt2910: 1, revBase: 1, revPend: 1, fxm1: 1, rankSyncLog: 1, rotPending: 1, masterLog: 1, esign: 1, master: 1, edge: 1, dayHelp: 1, phones: 1, archive: 1, drive: 1, history: 1, changelog: 1, v: 1, y: 1, m: 1, lists: 1, exemptions: 1, tokens: 1, passOK: 1, overrides: 1, edits: 1, pageEdits: 1 };
 var LOGNAME = { subs: 'ผู้เข้าเวรแทนในสรุปเวรประจำวัน', ownerLock: 'สิทธิ์ผู้ใช้ทั่วไป (ล็อกระบบ)', ownerHash: 'รหัสแก้ไขเจ้าของระบบ', fixed: 'ตารางล็อกตามไฟล์ที่ยื่น', msg: 'รูปแบบข้อความสรุปเวร', docs: 'ข้อมูลหนังสือ/คำสั่ง', signers: 'ผู้ลงนาม', claim: 'ชุดเบิกค่าเผชิญเหตุ', ord: 'เลขที่/วันที่คำสั่ง', rules: 'กฎการจัดเวร', holidays: 'วันหยุด', rotGroup: 'กลุ่มวนสถานที่', unit: 'ชื่อหน่วย', revision: 'ข้อความแก้ไขครั้งที่', tasks: 'รายการงานที่ต้องทำ', orderNo: 'เลขที่คำสั่ง', orderDate: 'วันที่คำสั่ง', east: 'หนังสือประตูตะวันออก', royal: 'บันทึกเวร นรอ.' };
 function plx(p){ return p ? (p.rank ? p.rank + ' ' : '') + p.name + ' ' + p.surname : '-'; }
 function dmy(iso){ if (!iso) return 'ไม่มีกำหนด'; var a = iso.split('-'); return (+a[2]) + ' ' + DE.MONTHS_S[+a[1] - 1] + ' ' + String(+a[0] + 543).slice(2); }
@@ -7612,8 +7617,7 @@ function dSigHtml(){
   var s = dSigner(); if (!(s.head || s.name || s.position)) return '';
   var es = esignFor(s.name), pos = String(s.position || '').split('\n').filter(function(x){ return x.trim(); });
   var dt = s.date ? s.date : ' '.repeat(8) + monthShort(S.y, S.m);
-  return '<div class="dsigs"><div class="dsig">' + (s.head ? '<div class="h">' + esc(s.head) + '</div>' : '') +
-    '<div class="ln" style="text-align:left">' + (s.head ? '<span style="visibility:hidden">' + esc(s.head) + '</span>' : '') + esc(s.rank || '') + (es ? esignImg(es) : '') + '</div>' +
+  return '<div class="dsigs"><div class="dsig"><div class="hw">' + (s.head ? '<div class="h">' + esc(s.head) + '</div>' : '') + '<div class="rk">' + esc(s.rank || '') + (es ? esignImg(es) : '') + '</div></div>' +
     '<div class="ln nm">(' + (s.name ? esc(s.name) : ' '.repeat(40)) + ')</div>' + pos.map(function(x){ return '<div class="ln ps">' + esc(x) + '</div>'; }).join('') +
     '<div class="ln dt">' + esc(dt) + '</div></div></div>';
 }
