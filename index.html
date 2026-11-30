@@ -1502,7 +1502,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-1330';
+var APP_VER = '2569.11.30-1400';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -2078,7 +2078,7 @@ function viewRoster(){
   var nDuty = Object.keys(r.byDay).length, nPeople = l.people.length, nEx = l.people.filter(function(p){ var k2 = DE.personKey(p); return S.exemptions.some(function(e){ return e.key === k2 && exActive(e); }); }).length;
   h += '<div class="kpis"><div class="kpi"><b>' + T(nPeople) + '</b><span>รายชื่อในบัญชี</span></div><div class="kpi"><b>' + T(nPeople - nEx) + '</b><span>พร้อมเข้าเวร</span></div><div class="kpi"><b>' + T(nEx) + '</b><span>มีงดเวรเดือนนี้</span></div><div class="kpi"><b>' + T(nDuty) + '</b><span>วันที่มีเวร</span></div>' +
     '<div class="kpi"><b>' + (l.rate ? T(l.rate) : '—') + '</b><span>' + (l.rate ? 'บาท/วัน' : 'ไม่ได้รับค่าตอบแทน') + '</span></div></div>';
-  h += '<div class="row" style="margin-top:12px"><button class="btn pri" data-act="addPersonDlg" data-v="' + l.id + '">＋ เพิ่มคนเข้าเวร</button><button class="btn" data-act="removePersonDlg" data-v="' + l.id + '">－ ลดคนออก</button><button class="btn" data-act="moveDlg" data-v="' + l.id + '" title="ย้ายคนไปบัญชีเวรผนวกอื่น (เลือกให้มีผลทันที หรือตั้งแต่เดือนถัดไป)">⇄ ย้ายไปผนวกอื่น</button><button class="btn" data-act="sortSeed" data-v="' + l.id + '" title="เรียงลำดับคนให้ตรงกับไฟล์รายชื่อที่ยื่น (คนเริ่มเวรคงเดิม)">↕ เรียงตามไฟล์รายชื่อ</button><button class="btn" data-act="ordPrev" data-v="' + l.id + '" title="ใช้ลำดับรายชื่อเดียวกับเดือนก่อน (ลำดับวนต่อเนื่อง) คนเริ่มเวรคงเดิม">↺ ลำดับเดียวกับเดือนก่อน</button><span class="muted small">เช่น บรรจุใหม่ / ย้ายเข้า / ย้ายออก</span></div>';
+  h += '<div class="row" style="margin-top:12px"><button class="btn pri" data-act="addPersonDlg" data-v="' + l.id + '">＋ เพิ่มคนเข้าเวร</button><button class="btn" data-act="removePersonDlg" data-v="' + l.id + '">－ ลดคนออก</button><button class="btn" data-act="moveDlg" data-v="' + l.id + '" title="ย้ายคนไปบัญชีเวรผนวกอื่น (เลือกให้มีผลทันที หรือตั้งแต่เดือนถัดไป)">⇄ ย้ายไปผนวกอื่น</button><button class="btn" data-act="satDlg" data-v="' + l.id + '" title="งดเวรให้คนที่เข้าเวรติดกัน ๒ เสาร์-อาทิตย์ — ลงหมายเหตุพร้อมวันที่งดให้เอง">⛔ งดเวร: เข้า ๒ เสาร์-อาทิตย์ติด</button><button class="btn" data-act="sortSeed" data-v="' + l.id + '" title="เรียงลำดับคนให้ตรงกับไฟล์รายชื่อที่ยื่น (คนเริ่มเวรคงเดิม)">↕ เรียงตามไฟล์รายชื่อ</button><button class="btn" data-act="ordPrev" data-v="' + l.id + '" title="ใช้ลำดับรายชื่อเดียวกับเดือนก่อน (ลำดับวนต่อเนื่อง) คนเริ่มเวรคงเดิม">↺ ลำดับเดียวกับเดือนก่อน</button><span class="muted small">เช่น บรรจุใหม่ / ย้ายเข้า / ย้ายออก</span></div>';
   h += mvPendHtml(l.id);
   if (r.lastDay && l.people[r.lastIdx]) { var nsP = l.people[r.nextStart]; h += '<div class="notice" style="margin-top:10px">⏭ วันสุดท้าย (' + T(r.lastDay) + ' ' + DE.MONTHS_S[S.m - 1] + ') เข้าเวรโดย <b>' + esc(pLabel(l.people[r.lastIdx])) + '</b> → เดือนถัดไปเริ่มที่ลำดับ ' + T(r.nextStart + 1) + ' <b>' + esc(nsP ? pLabel(nsP) : '') + '</b>' + (rotGroupOf(l.id) >= 0 && S.rules.autoRotate && rotGroupsAll()[rotGroupOf(l.id)].length > 1 ? ' <span class="muted small">(ทั้งชุดจะย้ายไปบัญชีถัดไปตามรอบวน โดยเริ่มที่คนนี้)</span>' : '') + '</div>'; }
   h += '<div class="row" style="margin-top:10px"><span>เริ่มเวรวันแรกของเดือนที่</span><select data-ch="startIdx" data-v="' + l.id + '">' +
@@ -4122,6 +4122,22 @@ function mvSave(lid){
   S.moves = S.moves || []; S.moves.push(m);
   var n = when === 'now' ? mvRun(null) : 0;
   document.getElementById('modal').innerHTML = ''; save(); render(); toast(when === 'now' ? 'ย้ายแล้ว — จัดเวรใหม่ให้แล้ว' : 'บันทึกแล้ว จะย้ายเมื่อขึ้นเดือน ' + when);
+}
+function satDaysOpts(lid, key){ var l = list(lid), ds = daysOfIn(l, key) || [];
+  return ds.length ? ds.map(function(d){ return '<option value="' + d + '">วันที่ ' + d + ' ' + DE.MONTHS_S[S.m - 1] + ' (' + DE.WD[DE.wday(S.y, S.m, d)] + ')</option>'; }).join('') : '<option value="">คนนี้ไม่มีเวรเดือนนี้</option>'; }
+function satDlg(lid){
+  var l = list(lid), k0 = l.people.length ? DE.personKey(l.people[0]) : '';
+  modal('<h2 style="margin:0 0 4px;font-size:17px;color:var(--olive)">⛔ งดเวร — เข้า ๒ วันติดกัน เสาร์ - อาทิตย์ • ' + esc(l.annex + ' ' + l.short) + '</h2>' +
+    '<div class="row" style="margin-top:12px"><label class="field" style="flex:1">รายชื่อ<select id="stP" data-ch="satP" data-v="' + lid + '">' + l.people.map(function(p, i){ return '<option value="' + esc(DE.personKey(p)) + '">' + (i + 1) + '. ' + esc(pLabel(p)) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="field">งดเวรวันที่<select id="stD">' + satDaysOpts(lid, k0) + '</select></label></div>' +
+    '<div class="muted small" style="margin-top:8px">ระบบจะลงหมายเหตุ “' + 'เข้า ๒ วันติดกัน เสาร์ - อาทิตย์ งดเวร' + ' วันที่ … (วันที่งด)” ในตารางให้เอง และให้คนถัดไปในลำดับเข้าแทน</div>' +
+    '<div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-act="closeModal">ยกเลิก</button><button class="btn red" data-act="satSave" data-v="' + lid + '">⛔ งดเวร</button></div>');
+}
+function satSave(lid){
+  var l = list(lid), key = document.getElementById('stP').value, d = +document.getElementById('stD').value, p = l.people.find(function(x){ return DE.personKey(x) === key; });
+  if (!p || !d) { toast('เลือกรายชื่อและวันที่'); return; }
+  var iso = DE.iso(S.y, S.m, d); document.getElementById('modal').innerHTML = '';
+  exApply(function(){ exPush(key, pLabel(p), iso, iso, 'เข้า ๒ วันติดกัน เสาร์ - อาทิตย์ งดเวร'); return 1; }, 'งดเวร ' + pShort(p) + ' วันที่ ' + d + ' แล้ว');
 }
 function advanceMonth(sim){
   compute();
@@ -8011,6 +8027,7 @@ if (!window.__cdrag) { window.__cdrag = 1; (function(){ var dg = null;
 })(); }
 function stagRe(){ setTimeout(function(){ var b = document.querySelector('.modal .box'), st = b ? b.scrollTop : 0; stagDlg(); var b2 = document.querySelector('.modal .box'); if (b2) b2.scrollTop = st; }, 0); }
 var STAG_ACT = {
+  satDlg: function(t){ satDlg(t.dataset.v); }, satSave: function(t){ satSave(t.dataset.v); },
   moveDlg: function(t){ moveDlg(t.dataset.v); }, mvSave: function(t){ mvSave(t.dataset.v); }, mvCancel: function(t){ S.moves = (S.moves || []).filter(function(m){ return m.id !== t.dataset.v; }); save(); render(); },
   cSel: function(t){ var o = stagOpt(); o.cSel = o.cSel === t.dataset.v ? '' : t.dataset.v; stagRe(); },
   cNud: function(t){ var o = stagOpt(), k = o.cSel; if (!k) return; var d = t.dataset.d.split(','), c = (o.cL = o.cL || {})[k] = o.cL[k] || {}; c.dx = +((+c.dx || 0) + (+d[0]) * .5).toFixed(2); c.dy = +((+c.dy || 0) + (+d[1]) * .5).toFixed(2); stagRe(); },
@@ -8028,6 +8045,7 @@ var STAG_ACT = {
   stImg: function(){ var p = document.getElementById('stPaper'); if (!p) return; toast('กำลังสร้างรูป…'); pageToCanvas(p).then(canvasBlob).then(function(b){ dlBlob(b, 'ป้ายกรุณาลงนาม.png'); toast('บันทึกรูปแล้ว'); }).catch(function(){ toast('สร้างรูปไม่สำเร็จ — ใช้พิมพ์แทน'); }); }
 };
 var STAG_CH = {
+  satP: function(t){ var s = document.getElementById('stD'); if (s) s.innerHTML = satDaysOpts(t.dataset.v, t.value); },
   mvT: function(t){ var s = document.getElementById('mvPos'); if (s) s.innerHTML = mvPosOpts(t.value, document.getElementById('mvP').value); },
   cBand: function(t){ stagOpt().cBand = t.value; stagRe(); }, cLbl: function(t){ stagOpt().cLbl = t.value; stagRe(); }, cStatT: function(t){ stagOpt().cStatT = t.value; stagRe(); }, cGlue: function(t){ stagOpt().cGlue = t.value; stagRe(); },
   cNum: function(t){ var o = stagOpt(), k = o.cSel; if (!k) return; var c = (o.cL = o.cL || {})[k] = o.cL[k] || {}; c[t.dataset.f] = +t.value || (t.dataset.f === 's' ? 1 : 0); stagRe(); },
