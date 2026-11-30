@@ -1504,7 +1504,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-2300';
+var APP_VER = '2569.11.30-2420';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -1714,6 +1714,7 @@ function migrate(){
     if (ch5) { (S.lists || []).forEach(function(l){ if ((l.people || []).some(function(p){ return p.name === 'นฤเบศ' && p.surname === 'คำมาดี'; })) Object.keys(S.pageEdits || {}).forEach(function(mk){ if (S.pageEdits[mk]) delete S.pageEdits[mk]['a:' + l.id]; }); }); S.revPend = ym(); } } } catch (e) {}
   try { if (!S.ex3026) { S.ex3026 = 1; var ch6 = false; (S.exemptions || []).forEach(function(e){ if (e.key === 'นฤเบศ|คำมาดี' && e.from === '2026-12-10' && /เข้า ๒ วันติดกัน/.test(e.reason || '')) { e.reason = 'เข้า ๒ วันติดกัน เสาร์ - อาทิตย์ งดเวร วันที่ ๑๐ ธ.ค. ๖๙'; ch6 = true; } });
     if (ch6) { (S.lists || []).forEach(function(l){ if ((l.people || []).some(function(p){ return p.name === 'นฤเบศ' && p.surname === 'คำมาดี'; })) Object.keys(S.pageEdits || {}).forEach(function(mk){ if (S.pageEdits[mk]) delete S.pageEdits[mk]['a:' + l.id]; }); }); S.revPend = ym(); } } } catch (e) {}
+  try { if (!S.cl3030) { S.cl3030 = 1; var mr30 = monthRange(), n30 = (S.exemptions || []).length; S.exemptions = (S.exemptions || []).filter(function(e){ return !(e.to && e.to < mr30[0]); }); if (S.exemptions.length !== n30) S.revPend = ym(); } } catch (e) {}
   try { if (!S.lk2130) { S.lk2130 = 1; var lkE = S.lists.find(function(l){ return l.short === 'ตะวันออก'; }), lkA = S.lists.find(function(l){ return l.short === 'นายยาม'; }), lkB = S.lists.find(function(l){ return l.short === 'ผช.นายาม' || l.short === 'ผช.นายยาม'; });
     if (lkE && lkA && lkB && !lkE.link) { lkE.link = { src: [lkA.id, lkB.id], ym: '2026-11', from: 8, to: 30 }; lkE.footer = String(lkE.footer || '').replace(/ในระหว่างวันที่ ๑๘ - ๓๐ ก\.ย\. ๖๙\s*อีก ๑ จุด/, 'ในระหว่างวันที่ ๘ - ๓๐ พ.ย. ๖๙ อีก ๑ จุด'); } } } catch (e) {}
   S.edits = S.edits || {};
@@ -2871,12 +2872,6 @@ function claimCalc(){
 }
 function fmt2(n){ return Number(n).toLocaleString('en-US'); }
 function dl(v, w){ return '<span class="dl" style="min-width:' + (w || 0) + 'px">' + (v === '' || v == null ? ' ' : esc(v)) + '</span>'; }
-function sigBlock(s, opts){
-  opts = opts || {};
-  var pos = String(s.pos || '').split('\n').filter(Boolean);
-  return '<div class="csig">' + (opts.head ? '<div>' + esc(opts.head) + '</div>' : '') + '<div class="' + (esignFor(s.name) ? 'esl' : '') + '" style="margin-top:' + (opts.gap || 22) + 'px">' + esc(s.rank || '') + '  ' + (esignFor(s.name) ? esignImg(esignFor(s.name)) : '') + '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + (opts.role ? ' ' + esc(opts.role) : '') + '</div>' +
-    '<div>( ' + (s.name ? esc(s.name) : ' '.repeat(36)) + ' )</div>' + pos.map(function(x){ return '<div>' + esc(x) + '</div>'; }).join('') + (opts.date ? '<div>' + esc(opts.date) + '</div>' : '') + '</div>';
-}
 function budgetF(){
   var b = S.claim.budget;
   b.f = Object.assign({ strategy: '2', plan: 'พื้นฐานด้านความมั่นคง', product: 'การดำรงสภาพความพร้อมในการป้องกันประเทศ', activity: 'การบริหารทั่วไป', group: 'การบริหารงานและบริหารหน่วย', budget: 'งานบริหารหน่วย',
@@ -3789,13 +3784,6 @@ function stepper(){
   }).join('<i class="ar">›</i>') + '</div>';
   return h;
 }
-function stepNav(){
-  var i = STEPS.findIndex(function(s){ return s[0] === UI.tab; }); if (i < 0) return '';
-  var p = STEPS[i - 1], n = STEPS[i + 1];
-  return '<div class="stepnav">' + (p ? '<button class="btn" data-act="tab" data-v="' + p[0] + '">‹ ' + esc(p[1]) + '</button>' : '<span></span>') +
-    '<span class="muted small">ขั้นที่ ' + (i === 0 ? '—' : i) + ' จาก ' + (STEPS.length - 1) + ' • ' + esc(monthLabel()) + '</span>' +
-    (n ? '<button class="btn pri" data-act="tab" data-v="' + n[0] + '">' + esc(n[1]) + ' ›</button>' : '<span></span>') + '</div>';
-}
 
 /* ---------- install / setup wizard (ติดตั้งระบบ) ---------- */
 function codeGs(){ var id = (S.install && S.install.folder) || ''; return CODEGS.replace(/const FOLDER_ID = '[^']*'/, "const FOLDER_ID = '" + id + "'"); }
@@ -3930,11 +3918,6 @@ function assistantHtml(){
   return h;
 }
 function asstFab(){ return '';
-}
-function asstFabOld(){
-  var C = checks().concat(deepChecks()), n = C.filter(function(c){ return c.lv !== 'info'; }).length;
-  var L = workTasks(), late = L.filter(function(x){ return x.late; }).length;
-  return '<button class="fab' + (n || late ? ' alert' : '') + '" data-act="asstOpen">✅ เช็คงาน' + (n + late ? ' <span>' + (n + late) + '</span>' : '') + '</button>';
 }
 function renderAsst(){
   var w = document.getElementById('asstWrap');
@@ -4421,11 +4404,6 @@ function aiOpen(k){
   catch (e) { showText('คำสั่งสำหรับ ' + a[0], 'คัดลอกข้อความนี้ไปวางใน ' + a[0] + ' พร้อมแนบไฟล์', txt); }
   if (!win) toast('เบราว์เซอร์บล็อกหน้าต่างใหม่ — เปิด ' + a[1] + ' เอง');
 }
-function aiBar(){
-  return '<div class="aibar"><span>🤖 ไฟล์ PDF / รูปถ่าย / อ่านไม่ออก — ให้ AI ช่วยอ่าน:</span>' +
-    Object.keys(AIS).map(function(k){ return '<button class="btn sm" data-act="aiOpen" data-v="' + k + '">' + AIS[k][0] + '</button>'; }).join('') +
-    '<span class="muted small">กดแล้วระบบคัดลอกคำสั่งให้ → วางในหน้าต่าง AI + แนบไฟล์ → คัดลอกคำตอบกลับมาวางในช่องด้านล่าง → กด ตรวจหารายชื่อ</span></div>';
-}
 /* อ่านข้อความแบบมีตัวคั่น | (คำตอบจาก AI / แถวตาราง) */
 function parseOrderSmart(txt, AP){
   var plain = [], out = [];
@@ -4449,7 +4427,7 @@ function parseOrderSmart(txt, AP){
 }
 
 /* ===================== บันทึกการแก้ไข + สำเนาก่อน/หลังแก้ ===================== */
-var LOGSKIP = { ex3026: 1, ex3025: 1, dp3024: 1, ps3023: 1, ex3022: 1, ex3021: 1, sg3023: 1, sg3022: 1, sg3021: 1, es3020: 1, es3019: 1, es3018: 1, pp3017: 1, pp3016: 1, kt3015: 1, kt3014: 1, pg3014: 1, pg3013: 1, sg3012: 1, sg3011: 1, pc3017: 1, ex3016: 1, ex3015: 1, ex3012: 1, ex3011: 1, mv3011: 1, moves: 1, mt2910: 1, revBase: 1, revPend: 1, fxm1: 1, rankSyncLog: 1, rotPending: 1, masterLog: 1, esign: 1, master: 1, edge: 1, dayHelp: 1, phones: 1, archive: 1, drive: 1, history: 1, changelog: 1, v: 1, y: 1, m: 1, lists: 1, exemptions: 1, tokens: 1, passOK: 1, overrides: 1, edits: 1, pageEdits: 1 };
+var LOGSKIP = { cl3030: 1, ex3026: 1, ex3025: 1, dp3024: 1, ps3023: 1, ex3022: 1, ex3021: 1, sg3023: 1, sg3022: 1, sg3021: 1, es3020: 1, es3019: 1, es3018: 1, pp3017: 1, pp3016: 1, kt3015: 1, kt3014: 1, pg3014: 1, pg3013: 1, sg3012: 1, sg3011: 1, pc3017: 1, ex3016: 1, ex3015: 1, ex3012: 1, ex3011: 1, mv3011: 1, moves: 1, mt2910: 1, revBase: 1, revPend: 1, fxm1: 1, rankSyncLog: 1, rotPending: 1, masterLog: 1, esign: 1, master: 1, edge: 1, dayHelp: 1, phones: 1, archive: 1, drive: 1, history: 1, changelog: 1, v: 1, y: 1, m: 1, lists: 1, exemptions: 1, tokens: 1, passOK: 1, overrides: 1, edits: 1, pageEdits: 1 };
 var LOGNAME = { subs: 'ผู้เข้าเวรแทนในสรุปเวรประจำวัน', ownerLock: 'สิทธิ์ผู้ใช้ทั่วไป (ล็อกระบบ)', ownerHash: 'รหัสแก้ไขเจ้าของระบบ', fixed: 'ตารางล็อกตามไฟล์ที่ยื่น', msg: 'รูปแบบข้อความสรุปเวร', docs: 'ข้อมูลหนังสือ/คำสั่ง', signers: 'ผู้ลงนาม', claim: 'ชุดเบิกค่าเผชิญเหตุ', ord: 'เลขที่/วันที่คำสั่ง', rules: 'กฎการจัดเวร', holidays: 'วันหยุด', rotGroup: 'กลุ่มวนสถานที่', unit: 'ชื่อหน่วย', revision: 'ข้อความแก้ไขครั้งที่', tasks: 'รายการงานที่ต้องทำ', orderNo: 'เลขที่คำสั่ง', orderDate: 'วันที่คำสั่ง', east: 'หนังสือประตูตะวันออก', royal: 'บันทึกเวร นรอ.' };
 function plx(p){ return p ? (p.rank ? p.rank + ' ' : '') + p.name + ' ' + p.surname : '-'; }
 function dmy(iso){ if (!iso) return 'ไม่มีกำหนด'; var a = iso.split('-'); return (+a[2]) + ' ' + DE.MONTHS_S[+a[1] - 1] + ' ' + String(+a[0] + 543).slice(2); }
@@ -5143,15 +5121,6 @@ function fitA4(c, land){
   else { var k = H / c.height, w2 = Math.round(W * k); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, W, c.height, Math.round((W - w2) / 2), 0, w2, H); }
   return o;
 }
-function cropWhite(c, pad){
-  // ตัดขอบกระดาษว่างออก ให้รูปพอดีเนื้อหา (ดูง่ายในแชต)
-  var w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, minX = w, minY = h, maxX = -1, maxY = -1;
-  for (var y = 0; y < h; y += 2) for (var x = 0; x < w; x += 2) { var i = (y * w + x) * 4; if (d[i] < 235 || d[i + 1] < 235 || d[i + 2] < 235) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; } }
-  if (maxX < 0) return c;
-  minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad); maxX = Math.min(w, maxX + pad); maxY = Math.min(h, maxY + pad);
-  var o = document.createElement('canvas'); o.width = maxX - minX; o.height = maxY - minY;
-  var ox = o.getContext('2d'); ox.fillStyle = '#fff'; ox.fillRect(0, 0, o.width, o.height); ox.drawImage(c, minX, minY, o.width, o.height, 0, 0, o.width, o.height); return o;
-}
 function canvasBlob(c){ return new Promise(function(ok){ c.toBlob(ok, 'image/png'); }); }
 function currentPapers(){ return Array.from(document.querySelectorAll('#main .paperwrap')).filter(function(w){ return !w.closest('.cmpcols') || w.closest('.cmpcols > div:last-child'); }).map(function(w){ return Array.from(w.querySelectorAll('.paper')); }).reduce(function(a, b){ return a.concat(b); }, []); }
 function imgName(i){ var l = list(UI.listId); return (UI.preview === 'pay' ? 'ใบตอบแทน_' : 'บัญชีเวร_') + (l ? l.annex.replace(/[ .]/g, '') + '_' + l.short.replace(/[ .]/g, '') : 'หน้า') + '_' + DE.MONTHS_S[S.m - 1].replace(/\./g, '') + String(be(S.y)).slice(2) + (i ? '_' + (i + 1) : '') + '.png'; }
@@ -5274,7 +5243,6 @@ function rotEditor(compact){
 }
 /* ภาพรวมการวน: ชุดรายชื่อย้ายจากบัญชีไหนไปบัญชีไหน */
 function rotLbl(id){ var l = list(id); return l ? l.annex.replace('ผนวก ', '').trim() + ' ' + l.short : '(ไม่มีบัญชีแล้ว)'; }
-function rotChip(id, hl){ var l = list(id); if (!l) return '<span class="rvc">?</span>'; return '<span class="rvc' + (hl ? ' hl' : '') + '" style="--c:' + lcol(l) + '">' + esc(rotLbl(id)) + '</span>'; }
 function rotOverview(curId, full){
   var G = rotGroupsAll().filter(function(g){ return g.filter(function(id){ return !!list(id); }).length > 1; });
   var k = ym(), L = S.rotLog || [], E = L.filter(function(e){ return e.ym === k; }), net = E.reduce(function(s, e){ return s + e.dir; }, 0), last = E[E.length - 1];
@@ -5306,7 +5274,6 @@ function rotOverview(curId, full){
 function rotViewDlg(){
   modal('<div class="hx"><h2 style="margin:0;font-size:17px">🔄 ระบบวน & ภาพรวมการวน</h2><button class="btn sm" data-act="closeModal">ปิด ✕</button></div><div class="rvdlg">' + rotOverview(UI.listId, true) + '</div><div class="stol" style="margin-top:14px">⚙ ตั้งค่ากลุ่มวน</div><div class="rotdlg">' + rotEditor(true) + '</div>', 720);
 }
-function rotSettingsHtml(){ return '<div class="rotdlg">' + rotEditor(true) + '</div>'; }
 function rotDlg(){ rotViewDlg(); }
 
 /* ===================== ภาพรวมการงดเวร (หน้า งดเวร) ===================== */
@@ -5583,7 +5550,6 @@ function importMaster(file){
       '<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closeModal">ยกเลิก</button><button class="btn pri" data-act="miOk">✔ นำเข้าทะเบียน</button></div></div></div>';
   }).catch(function(){ toast('อ่านไฟล์ไม่ได้ — ต้องเป็น .xlsx'); });
 }
-function masterLooksLike(F){ var R = parseMasterXlsx(F); return R && R.people.length > 5 ? R : null; }
 
 /* ===================== การ์ดทะเบียนกำลังพล (ออกแบบใหม่) ===================== */
 function masterCard(){
@@ -5862,9 +5828,9 @@ function stoChecks(add){
 var OWN_HASH0 = '50f4db2ddca40fadb6eed3019452414d8a7ed121485f2551ce7588dc1148ef58';
 var OWN_KEY = 'dutyOwner.v1', OWN_HRS = 8;
 // ส่วนตั้งค่าระบบ — ต้องเป็นเจ้าของเสมอ
-var OWN_SYS = { act: 'lcolReset miOk mRank mRankAll esSavePad esClearPad esDel esMv esSwap esInk rotDlg rotFix rotSkip rotOrder rotGAdd rotGDel sortSeed ordPrev resetHol resetAll addList delList addSigner delSigner copyGs showGs goSetup updGo updRevert updUseIndex ghSave updCopyCode pwaTeam pwaInvite aiKeySave aiKeyDel stoDlg stoGo stoCheck stoBack stoClean stoCleanRun bakRestore logRestore restoreVer delVer forceSave purgeEx ownMode ownCode', ch: 'lcol esOn esH esFile masterFile rule hol sg rotMember wmode isg il ifolder drv importJson stoD' };
+var OWN_SYS = { act: 'lcolReset miOk mRank mRankAll esSavePad esClearPad esDel esMv esSwap esInk clLogoDel clLogoTog rotDlg rotFix rotSkip rotOrder rotGAdd rotGDel sortSeed ordPrev resetHol resetAll addList delList addSigner delSigner copyGs showGs goSetup updGo updRevert updUseIndex ghSave updCopyCode pwaTeam pwaInvite aiKeySave aiKeyDel stoDlg stoGo stoCheck stoBack stoClean stoCleanRun bakRestore logRestore restoreVer delVer forceSave purgeEx ownMode ownCode', ch: 'lcol clLogo esOn esH esFile masterFile rule hol sg rotMember wmode isg il ifolder drv importJson stoD' };
 // ดูได้อย่างเดียว (เมื่อล็อกทั้งระบบ) — คำสั่งที่ไม่เปลี่ยนข้อมูล
-var OWN_VIEW = { act: 'tab pickList pickSetList preview payView doc docPrev rep rcMode printOne doPrint printPay printEast printClaim printRep printDoc selAll logView logSide logPrint closeModal copyModal copyMsg imgCopy annCopy newsReload newsMore newsJump agMore agAll exovView exovAll cmpAll cmpMode ownCancel agNo kvToggle kvMic kvMode botPick botSel botHear botTone dSub dCleanCopy dCleanPrint dListCopy dListPrint dActCopy dDoc dDocPrint dDocImg dDocSave dDocTxt dAll dAllAll dAllPrint dAllImg dAllTxt dGrpEd stagDlg stPrint stImg stKindB boardDlg archOff stTh dDayTxt dRegF dRegRemind paperO ddFitT ddEditT ddEdReset layEdit layFold layHide layUp layDown layW layReset healthDlg healthRe healthCopy healthSave healthFix botEdit botEditX botSave botDel unitTog chImgDel chDocDel chatOpen chatClose chatMin chatMax chatClear chatSug chatCopy chatSend pwaSave pwaReset pwaInstall stRefresh stGo balGo annTone annAi aiWrite aiSetup annCopy annStyle annWhy annCopyOne annCopyAll asstOpen asstClose asstGo asstPrint exportJson driveLoad stoRefresh stoCleanPrev msgStep ownOpen ownIn ownOut prevMonth hiTab', ch: 'pbq psearch exFilter cmpA cmpB cmpId cmpShow msgDay logAll logList printSel pdOv hpSrc pwInv chatCtx chImg ownPw annF annPick hrWho annAiTxt hiSel' };
+var OWN_VIEW = { act: 'tab pickList pickSetList preview payView doc docPrev rep rcMode printOne doPrint printPay printEast printClaim printRep printDoc selAll logView logSide logPrint closeModal copyModal copyMsg imgCopy annCopy newsReload newsMore newsJump agMore agAll exovView exovAll cmpAll cmpMode ownCancel agNo kvToggle kvMic kvMode botPick botSel botHear botTone dSub clPoster dCleanCopy dCleanPrint dListCopy dListPrint dActCopy dDoc dDocPrint dDocImg dDocSave dDocTxt dAll dAllAll dAllPrint dAllImg dAllTxt dGrpEd stagDlg stPrint stImg stKindB boardDlg archOff stTh dDayTxt dRegF dRegRemind paperO ddFitT ddEditT ddEdReset layEdit layFold layHide layUp layDown layW layReset healthDlg healthRe healthCopy healthSave healthFix botEdit botEditX botSave botDel unitTog chImgDel chDocDel chatOpen chatClose chatMin chatMax chatClear chatSug chatCopy chatSend pwaSave pwaReset pwaInstall stRefresh stGo balGo annTone annAi aiWrite aiSetup annCopy annStyle annWhy annCopyOne annCopyAll asstOpen asstClose asstGo asstPrint exportJson driveLoad stoRefresh stoCleanPrev msgStep ownOpen ownIn ownOut prevMonth hiTab', ch: 'pbq psearch exFilter cmpA cmpB cmpId cmpShow msgDay logAll logList printSel pdOv hpSrc pwInv chatCtx chImg ownPw annF annPick hrWho annAiTxt hiSel' };
 (function(){ ['act', 'ch'].forEach(function(k){ var o = {}; OWN_SYS[k].split(' ').forEach(function(x){ o[x] = 1; }); OWN_SYS[k] = o; o = {}; OWN_VIEW[k].split(' ').forEach(function(x){ o[x] = 1; }); OWN_VIEW[k] = o; }); })();
 function ownSess(){ try { var o = JSON.parse(sessionStorage.getItem(OWN_KEY) || 'null'); if (o && o.until > Date.now()) return o; } catch (e) {} return null; }
 function isOwner(){ return !!ownSess(); }
@@ -5938,7 +5904,6 @@ var OWN_CH = { ownPw: function(){} };
 /* ---------- สรุปเวรประจำวัน: อิโมจิ + จ้างคนเข้าแทน ---------- */
 var MSGE = { 'น.ผบช.': '🎖️', 'น.ผู้ใหญ่': '⭐', 'น.เวร': '🪖', 'เสมียน1': '✍️', 'ผช.เสมียนเวร': '📝', 'ผบ.รก.': '🛡️', 'ผช.ผบ.รก': '🔰', 'นายยาม': '👮', 'ผช.นายาม': '🔦' };
 function msgEmo(l){ return MSGE[l.short] || (/ยาม/.test(l.short) ? '👮' : /สระ|น้ำ/.test(l.short) ? '🏊' : /รถ/.test(l.short) ? '🚗' : '📌'); }
-function emoOn(){ return msgCfg().emo !== false; }
 function subsOf(d){ var k = ym(); S.subs = S.subs || {}; S.subs[k] = S.subs[k] || {}; return S.subs[k][d] = S.subs[k][d] || {}; }
 function subGet(d, key){ var k = ym(); return (((S.subs || {})[k] || {})[d] || {})[key] || null; }
 function subTidy(){ var k = ym(), M = (S.subs || {})[k]; if (!M) return; Object.keys(M).forEach(function(d){ if (!Object.keys(M[d]).length) delete M[d]; }); }
@@ -6767,7 +6732,6 @@ function updCard(){
     '<div class="small muted" style="margin-top:4px">token เก็บในสคริปต์ฝั่ง Google ไม่อยู่ในไฟล์ข้อมูลและไม่มีใครเห็น</div></details>';
   return h + '</div>';
 }
-function updRead(file){ updReadFiles([file]); }
 function updReadFiles(files){
   files = Array.from(files || []); if (!files.length) return;
   Promise.all(files.map(function(f){ return new Promise(function(res){ var rd = new FileReader(); rd.onload = function(){ res({ name: f.name, t: String(rd.result || '') }); }; rd.onerror = function(){ res({ name: f.name, t: '' }); }; rd.readAsText(f, 'utf-8'); }); })).then(function(R){
@@ -7807,13 +7771,13 @@ function dGrpAuto(){
 }
 function dExMonth(p){ var k = dKey(p), a = DE.iso(S.y, S.m, 1), b = DE.iso(S.y, S.m, DE.dim(S.y, S.m)); return S.exemptions.find(function(e){ return e.key === k && e.from <= b && (!e.to || e.to >= a); }); }
 function dWeekRange(wk){ var a = wk[0], b = wk[wk.length - 1]; return (a === b ? T(String(a)) : T(String(a)) + '–' + T(String(b))) + ' ' + DE.MONTHS_S[S.m - 1]; }
-function dHolInWeek(wk){ var hol = dHol(S.y, S.m), a = wk[0] - (DE.wday(S.y, S.m, wk[0]) - 1), out = []; for (var d = Math.max(1, a); d <= Math.min(DE.dim(S.y, S.m), a + 4); d++) if (hol[d]) out.push(d); return out; }
 function dCleanView(){
   var D = S.dept, R = deptClean(S.y, S.m), G = dGroups(), tdy = todayIso(), P = D.people, hol = dHol(S.y, S.m), dim = DE.dim(S.y, S.m);
   var opts = [['', '— ตามรอบ —']].concat(P.map(function(p){ return [p.id, pShort(p)]; }));
   var supOf = function(wi){ var r = R.rows.find(function(x){ return x.wi === wi; }); return r ? r.sup : null; };
   var h = '<div class="card dcw"><div class="dcwh"><div><h2>🧹 ตารางเวรทำความสะอาดแผนก</h2><small>' + esc(monthLabel()) + ' • กลุ่มประจำวันจันทร์–ศุกร์ ทำซ้ำทุกสัปดาห์ • ผู้กำกับดูแลสัปดาห์ละ 1 นาย</small></div>' +
-    '<div class="row"><button class="btn sm" data-act="dCleanCopy">📋 คัดลอกข้อความ</button><button class="btn sm pri" data-act="dDoc" data-v="clean">🖨 พิมพ์ / 🖼 ส่ง LINE</button></div></div>';
+    '<div class="row"><button class="btn sm" data-act="dCleanCopy">📋 คัดลอกข้อความ</button><button class="btn sm pri" data-act="dDoc" data-v="clean">🖨 พิมพ์ / 🖼 ส่ง LINE</button></div></div>' +
+    '<div class="row" style="margin:8px 0 2px"><button class="btn sm pri" data-act="clPoster" title="บันทึกเป็นรูปตารางใหญ่ มีหัวตกแต่ง โลโก้ และช่องลงชื่อรับทราบการเข้าเวร">🖼 บันทึกรูปตารางใหญ่ (มีช่องเซ็นรับทราบ)</button><label class="btn sm">🏷 ' + (S.imgLogo ? 'เปลี่ยนโลโก้' : 'เพิ่มโลโก้') + '<input type="file" accept="image/*" data-ch="clLogo" hidden></label>' + (S.imgLogo ? '<button class="btn sm" data-act="clLogoTog">' + (S.imgLogoOn === false ? '👁 แสดงโลโก้' : '🙈 ซ่อนโลโก้') + '</button><button class="btn sm" data-act="clLogoDel">🗑 ลบโลโก้</button><img src="' + S.imgLogo + '" alt="" style="height:34px;border-radius:6px;vertical-align:middle">' : '') + '</div>';
   // KPI
   h += '<div class="dkp"><div><b>' + R.rows.length + '</b><span>วันทำการ</span></div><div><b>' + R.weeks.length + '</b><span>สัปดาห์</span></div><div><b>' + R.crew.length + '</b><span>ผู้ทำความสะอาด</span></div><div><b>' + R.pool.length + '</b><span>ผู้กำกับดูแล' + (R.fb ? ' (จ่า ' + R.fb + ')' : '') + '</span></div></div>';
   // today
@@ -7851,6 +7815,65 @@ function dCleanView(){
   return h + '</div>';
 }
 DEPT_ACT.dGrpEd = function(){ UI.dgEdit = !UI.dgEdit; render(); };
+/* ===== รูปตารางเวรทำความสะอาดแบบใหญ่ (ตกแต่ง + โลโก้ + ช่องลงชื่อรับทราบ) ===== */
+function clPosterHtml(){
+  var D = S.dept, R = deptClean(S.y, S.m), G = dGroups(), hol = dHol(S.y, S.m), dim = DE.dim(S.y, S.m), ff = getComputedStyle(document.body).fontFamily;
+  var supOf = function(wi){ var r = R.rows.find(function(x){ return x.wi === wi; }); return r ? r.sup : null; };
+  var logo = (S.imgLogo && S.imgLogoOn !== false) ? '<img src="' + S.imgLogo + '" style="height:150px;max-width:260px;object-fit:contain;display:block">' : '<div style="width:150px;height:150px;border-radius:75px;background:#fff;color:#8a6d1f;font-size:84px;line-height:150px;text-align:center;border:6px solid #e8c95a">🧹</div>';
+  var h = '<div xmlns="http://www.w3.org/1999/xhtml" style="width:1700px;box-sizing:border-box;padding:26px;background:#f3ecd2;font-family:' + ff + ';color:#2b2b22">' +
+    '<div style="background:#fffdf5;border:6px double #8a6d1f;border-radius:26px;overflow:hidden">' +
+    '<div style="background:linear-gradient(120deg,#1f3a2b,#3d6b4a 55%,#8a6d1f);color:#fff;padding:26px 40px;display:flex;align-items:center;gap:34px">' + logo +
+    '<div style="flex:1"><div style="font-size:30px;opacity:.9">' + esc(unitFullName()) + '</div><div style="font-size:60px;font-weight:700;line-height:1.15">ตารางเวรทำความสะอาดแผนก</div><div style="font-size:32px;margin-top:4px;color:#f3df9a">' + esc(D.name || 'แผนกธุรการและกำลังพล') + ' • ประจำเดือน ' + esc(monthLabel()) + '</div></div>' +
+    '</div>' +
+    '<div style="height:10px;background:linear-gradient(90deg,' + DGC.join(',') + ')"></div>';
+  h += '<div style="padding:26px 34px 10px"><div style="display:grid;grid-template-columns:270px repeat(5,1fr);border:2px solid #e0d9bd;border-radius:22px;overflow:hidden;font-size:24px;background:#fff">' +
+    '<div style="background:#f4f1e6;font-weight:700;padding:14px 16px;font-size:24px;color:#4a4636">สัปดาห์ / ผู้กำกับดูแล</div>' + DGN.map(function(n, i){ return '<div style="background:#f4f1e6;font-weight:700;padding:14px 16px;font-size:27px;color:#4a4636;display:flex;align-items:center;gap:10px"><i style="display:block;width:20px;height:20px;border-radius:5px;background:' + DGC[i] + '"></i>' + n + '<span style="margin-left:auto;font-weight:400;color:#8a8470;font-size:21px">' + G[i].length + ' นาย</span></div>'; }).join('');
+  R.weeks.forEach(function(wk, wi){
+    var mon = wk[0] - (DE.wday(S.y, S.m, wk[0]) - 1), sup = supOf(wi), sw = (D.clean.swap[ym()] || {})['w' + wi] || '';
+    h += '<div style="background:#faf8f1;border-top:2px solid #e0d9bd;border-right:5px solid #8a6d1f;padding:14px 16px"><div style="font-size:20px;color:#8a8470;font-weight:700">สัปดาห์ ' + (wi + 1) + '</div><div style="font-weight:700;font-size:25px;line-height:1.3">' + (sup ? esc(pLabel(sup)) : '—') + '</div>' +
+      (sup && dLv(sup) < 7 ? '<div style="display:inline-block;margin-top:6px;font-size:18px;background:#fff0c9;color:#8a5a00;border-radius:20px;padding:2px 14px">จ่าแทน</div> ' : '') + (sw ? '<div style="display:inline-block;margin-top:6px;font-size:18px;background:#e9e6d8;color:#6b6650;border-radius:20px;padding:2px 14px">เปลี่ยนตัว</div>' : '') + '</div>';
+    for (var i = 0; i < 5; i++) {
+      var d = mon + i, bd = 'border-top:6px solid ' + DGC[i] + ';border-left:2px solid #e6e0cc;padding:12px 12px;';
+      if (d < 1 || d > dim) { h += '<div style="border-top:2px solid #e0d9bd;border-left:2px solid #e6e0cc;background:#f7f5ec"></div>'; continue; }
+      var iso = DE.iso(S.y, S.m, d), hd = '<div style="margin-bottom:8px"><b style="font-size:30px">' + d + '</b> <span style="font-size:19px;color:#8a8470">' + DE.WD[i + 1] + '</span></div>';
+      if (hol[d]) { h += '<div style="' + bd.replace('border-top:6px solid ' + DGC[i], 'border-top:2px solid #e0d9bd') + 'background:repeating-linear-gradient(135deg,#f0eedf 0 10px,#e6e3cf 10px 20px)">' + hd + '<div style="font-size:21px;color:#7a7660">🎌 ' + esc(hol[d]) + '</div></div>'; continue; }
+      h += '<div style="' + bd + 'background:#fff">' + hd + G[i].map(function(p){ var ex = dExOn(p, iso); return '<div style="font-size:22px;line-height:1.3;font-weight:600;border-radius:9px;padding:3px 12px;margin-bottom:4px;background:' + DGC[i] + '22;' + (ex ? 'text-decoration:line-through;color:#a33;background:#fde4ea;' : '') + '">' + esc(pShort(p)) + '</div>'; }).join('') + (G[i].length ? '' : '<div style="font-size:20px;color:#aaa">ยังไม่มีคน</div>') + '</div>';
+    }
+  });
+  h += '</div><div style="font-size:20px;color:#6b6650;margin-top:10px;display:flex;gap:26px;align-items:center"><span><i style="display:inline-block;width:20px;height:20px;border-radius:5px;background:#fde4ea;border:1px solid #e8b8c4;vertical-align:middle"></i> ขีดฆ่า = ติดงดเวรวันนั้น</span><span><i style="display:inline-block;width:20px;height:20px;border-radius:5px;background:repeating-linear-gradient(135deg,#f0eedf 0 5px,#e0ddc8 5px 10px);vertical-align:middle"></i> วันหยุดราชการ</span><span>กลุ่มประจำวันจันทร์–ศุกร์ ทำซ้ำทุกสัปดาห์</span></div></div>';
+  // ช่องลงชื่อรับทราบ
+  var ppl = [], seen = {};
+  R.weeks.forEach(function(wk, wi){ var s = supOf(wi); if (s && !seen['s' + s.id]) { seen['s' + s.id] = 1; ppl.push({ p: s, role: 'ผู้กำกับ สัปดาห์ ' + (wi + 1) }); } });
+  G.forEach(function(g, i){ g.forEach(function(p){
+    var on = false; for (var d = 1; d <= dim && !on; d++) { if (DE.wday(S.y, S.m, d) - 1 !== i || hol[d]) continue; if (!dExOn(p, DE.iso(S.y, S.m, d))) on = true; }
+    if (on) ppl.push({ p: p, role: 'เวรวัน' + DGN[i] });   // ไม่อยู่ตลอดเดือน (งดเวรทุกวันของกลุ่ม) = ไม่ต้องลงชื่อ
+  }); });
+  var half = Math.ceil(ppl.length / 2), cols = [ppl.slice(0, half), ppl.slice(half)];
+  var cell = 'border:2px solid #8a6d1f;padding:6px 10px;font-size:21px;';
+  h += '<div style="padding:12px 34px 30px"><div style="background:#1f3a2b;color:#fff;font-size:32px;font-weight:700;padding:10px 20px;border-radius:14px 14px 0 0;text-align:center">✍ ลงชื่อรับทราบการเข้าเวร</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0;align-items:start">' + cols.map(function(c, ci){
+      return '<table style="border-collapse:collapse;width:100%;background:#fff"><tr style="background:#efe7c6;font-weight:700"><td style="' + cell + 'width:50px;text-align:center">ที่</td><td style="' + cell + '">ยศ - ชื่อ - สกุล</td><td style="' + cell + 'width:190px;white-space:nowrap">หน้าที่</td><td style="' + cell + 'width:230px;text-align:center">ลายมือชื่อ</td></tr>' +
+        c.map(function(x, i){ return '<tr style="height:62px"><td style="' + cell + 'text-align:center">' + (ci * half + i + 1) + '</td><td style="' + cell + '">' + esc(pLabel(x.p)) + '</td><td style="' + cell + 'font-size:18px;color:#6b6650">' + x.role + '</td><td style="' + cell + '"></td></tr>'; }).join('') + '</table>'; }).join('') + '</div></div>';
+  h += '<div style="background:#efe7c6;text-align:center;padding:10px;font-size:20px;color:#6b6650">' + esc(D.name || 'แผนกธุรการและกำลังพล') + ' • ' + esc(unitFullName()) + '</div></div></div>';
+  return h;
+}
+function clPosterSave(){
+  toast('กำลังสร้างรูปตารางใหญ่…');
+  var host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-20000px;top:0'; host.innerHTML = clPosterHtml(); document.body.appendChild(host);
+  var el = host.firstChild, w = el.offsetWidth, hg = el.offsetHeight, xhtml = new XMLSerializer().serializeToString(el);
+  host.remove();
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + hg + '"><foreignObject width="100%" height="100%">' + xhtml + '</foreignObject></svg>', sc = 1.6;
+  var img = new Image();
+  img.onload = function(){
+    var c = document.createElement('canvas'); c.width = Math.round(w * sc); c.height = Math.round(hg * sc); var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.scale(sc, sc); x.drawImage(img, 0, 0);
+    canvasBlob(c).then(function(b){ dlBlob(b, 'ตารางเวรทำความสะอาด_' + DE.MONTHS_S[S.m - 1].replace(/\./g, '') + String(be(S.y)).slice(2) + '.png'); toast('บันทึกรูปตารางใหญ่แล้ว'); });
+  };
+  img.onerror = function(){ toast('สร้างรูปไม่สำเร็จ'); };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+DEPT_ACT.clPoster = function(){ clPosterSave(); };
+DEPT_ACT.clLogoDel = function(){ S.imgLogo = ''; save(); render(); toast('ลบโลโก้แล้ว'); };
+DEPT_ACT.clLogoTog = function(){ S.imgLogoOn = S.imgLogoOn === false; save(); render(); };
 function dCleanText(){
   var R = deptClean(S.y, S.m), G = dGroups(), t = '🧹 เวรทำความสะอาด ผธก. ประจำเดือน ' + monthLabel() + '\n';
   G.forEach(function(g, i){ t += '\n' + DGN[i] + ' (' + g.length + ' นาย)\n' + g.map(function(p, j){ return '  ' + (j + 1) + '. ' + pShort(p); }).join('\n') + '\n'; });
@@ -8639,6 +8662,7 @@ document.addEventListener('focusout', function(e){
 document.addEventListener('keydown', function(e){
   if (e.key === 'Escape' && UI.asst) { UI.asst = false; renderAsst(); return; }
   if (e.key === 'Enter' && e.target.dataset && e.target.dataset.ed) { e.preventDefault(); e.target.blur(); return; } if (e.key === 'Escape' && UI.editDay != null) { UI.editDay = null; render(); } });
+CH.clLogo = function(t){ var f = t.files[0]; t.value = ''; if (!f) return; var rd = new FileReader(); rd.onload = function(){ var im = new Image(); im.onload = function(){ var k = Math.min(1, 400 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); S.imgLogo = cv.toDataURL('image/png'); S.imgLogoOn = true; save(); render(); toast('เพิ่มโลโก้แล้ว — จะแสดงในรูปตารางใหญ่'); }; im.onerror = function(){ toast('อ่านรูปไม่ได้'); }; im.src = rd.result; }; rd.readAsDataURL(f); };
 Object.assign(ACT, STO_ACT, OWN_ACT, SUB_ACT, ANN_ACT, ES_ACT, ES_SWAP, BAL_ACT, AI_ACT, GAR_ACT, ROT_ACT, ST_ACT, PWA_ACT, UPD_ACT, CHAT_ACT, AG_ACT, EX2_ACT, BOT_ACT, UNIT_ACT, HEALTH_ACT, LAY_ACT, DEPT_ACT, STAG_ACT, DADM_ACT, PAPER_ACT); Object.assign(CH, STO_CH, OWN_CH, SUB_CH, ANN_CH, GAR_CH, PWA_CH, UPD_CH, CHAT_CH, EX2_CH, DEPT_CH, STAG_CH, DADM_CH, PAPER_CH);
 setTimeout(function(){ try { statPing(); } catch (e) {} }, 2500);
 init();
