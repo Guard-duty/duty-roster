@@ -1502,7 +1502,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-1300';
+var APP_VER = '2569.11.30-1330';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -1644,6 +1644,14 @@ function migrate(){
       if (S.exemptions.some(function(e){ return e.key === x[0] && e.from === x[2]; })) return;
       if (!S.lists.some(function(l){ return l.people.some(function(p){ return DE.personKey(p) === x[0]; }); })) return;
       S.exemptions.push({ id: uid('e'), key: x[0], label: x[1], from: x[2], to: x[2], reason: 'เข้า ๒ ติดเสาร์ - อาทิตย์ งดเวร' }); }); } } catch (e) {}
+  try { if (!S.ex3012) { S.ex3012 = 1; S.exemptions = S.exemptions || [];
+    [['เตชสิทธิ์|อินทรานุสรณ์', 'จ.ส.อ. เตชสิทธิ์ อินทรานุสรณ์', '2026-12-04'], ['นฤพนธ์|ขยัน', 'จ.ส.ท. นฤพนธ์ ขยัน', '2026-12-08']].forEach(function(x){
+      var e0 = S.exemptions.find(function(e){ return e.key === x[0] && e.from === x[2]; });
+      if (e0) e0.reason = 'เข้า ๒ วันติดกัน เสาร์ - อาทิตย์ งดเวร';
+      else if (S.lists.some(function(l){ return l.people.some(function(p){ return DE.personKey(p) === x[0]; }); })) S.exemptions.push({ id: uid('e'), key: x[0], label: x[1], from: x[2], to: x[2], reason: 'เข้า ๒ วันติดกัน เสาร์ - อาทิตย์ งดเวร' }); });
+    var tl = S.lists.find(function(l){ return l.annex === 'ผนวก ต.'; });
+    try { var pe = (S.pageEdits || {})['2026-12']; if (pe && tl) delete pe['a:' + tl.id]; } catch (e) {}
+    S.revPend = '2026-12'; } } catch (e) {}
   try { if (!S.lk2130) { S.lk2130 = 1; var lkE = S.lists.find(function(l){ return l.short === 'ตะวันออก'; }), lkA = S.lists.find(function(l){ return l.short === 'นายยาม'; }), lkB = S.lists.find(function(l){ return l.short === 'ผช.นายาม' || l.short === 'ผช.นายยาม'; });
     if (lkE && lkA && lkB && !lkE.link) { lkE.link = { src: [lkA.id, lkB.id], ym: '2026-11', from: 8, to: 30 }; lkE.footer = String(lkE.footer || '').replace(/ในระหว่างวันที่ ๑๘ - ๓๐ ก\.ย\. ๖๙\s*อีก ๑ จุด/, 'ในระหว่างวันที่ ๘ - ๓๐ พ.ย. ๖๙ อีก ๑ จุด'); } } } catch (e) {}
   S.edits = S.edits || {};
@@ -4362,7 +4370,7 @@ function parseOrderSmart(txt, AP){
 }
 
 /* ===================== บันทึกการแก้ไข + สำเนาก่อน/หลังแก้ ===================== */
-var LOGSKIP = { ex3011: 1, mv3011: 1, moves: 1, mt2910: 1, revBase: 1, revPend: 1, fxm1: 1, rankSyncLog: 1, rotPending: 1, masterLog: 1, esign: 1, master: 1, edge: 1, dayHelp: 1, phones: 1, archive: 1, drive: 1, history: 1, changelog: 1, v: 1, y: 1, m: 1, lists: 1, exemptions: 1, tokens: 1, passOK: 1, overrides: 1, edits: 1, pageEdits: 1 };
+var LOGSKIP = { ex3012: 1, ex3011: 1, mv3011: 1, moves: 1, mt2910: 1, revBase: 1, revPend: 1, fxm1: 1, rankSyncLog: 1, rotPending: 1, masterLog: 1, esign: 1, master: 1, edge: 1, dayHelp: 1, phones: 1, archive: 1, drive: 1, history: 1, changelog: 1, v: 1, y: 1, m: 1, lists: 1, exemptions: 1, tokens: 1, passOK: 1, overrides: 1, edits: 1, pageEdits: 1 };
 var LOGNAME = { subs: 'ผู้เข้าเวรแทนในสรุปเวรประจำวัน', ownerLock: 'สิทธิ์ผู้ใช้ทั่วไป (ล็อกระบบ)', ownerHash: 'รหัสแก้ไขเจ้าของระบบ', fixed: 'ตารางล็อกตามไฟล์ที่ยื่น', msg: 'รูปแบบข้อความสรุปเวร', docs: 'ข้อมูลหนังสือ/คำสั่ง', signers: 'ผู้ลงนาม', claim: 'ชุดเบิกค่าเผชิญเหตุ', ord: 'เลขที่/วันที่คำสั่ง', rules: 'กฎการจัดเวร', holidays: 'วันหยุด', rotGroup: 'กลุ่มวนสถานที่', unit: 'ชื่อหน่วย', revision: 'ข้อความแก้ไขครั้งที่', tasks: 'รายการงานที่ต้องทำ', orderNo: 'เลขที่คำสั่ง', orderDate: 'วันที่คำสั่ง', east: 'หนังสือประตูตะวันออก', royal: 'บันทึกเวร นรอ.' };
 function plx(p){ return p ? (p.rank ? p.rank + ' ' : '') + p.name + ' ' + p.surname : '-'; }
 function dmy(iso){ if (!iso) return 'ไม่มีกำหนด'; var a = iso.split('-'); return (+a[2]) + ' ' + DE.MONTHS_S[+a[1] - 1] + ' ' + String(+a[0] + 543).slice(2); }
@@ -5290,7 +5298,7 @@ function personEditDlg(){
   h += '<div class="pd2s"><div class="pd2st">📅 เวรเดือนนี้ <small>' + (days.length ? days.length + ' ครั้ง' : 'ไม่มี') + '</small></div>' + (days.length ? '<div class="pd2ds">' + days.map(function(d){
       var iso = DE.iso(S.y, S.m, d), past = iso < tdy, xe = exInDay(d);
       return '<div class="pd2d' + (past ? ' past' : xe ? ' bad' : '') + '"><div class="pd2dn"><b>' + d + '</b><small>' + DE.WD[DE.wday(S.y, S.m, d)] + ' ' + DE.MONTHS_S[S.m - 1] + '</small></div>' +
-        (past ? '<span class="pd2dt">ผ่านแล้ว</span>' : (xe ? '<span class="pd2dt bad">ติดงด</span>' : '') + '<select data-ch="pdOv" data-v="' + d + '"><option value="">เข้าเวรเอง</option><option value="__ex">⛔ งดวันนี้ (ไม่เข้าเวรวันนี้)</option>' + others.map(function(o){ return '<option value="' + o.id + '">' + esc(pShort(o)) + ' เข้าแทน</option>'; }).join('') + '</select>') + '</div>'; }).join('') + '</div>' : '<div class="pd2e">ไม่มีวันเข้าเวรในเดือนนี้</div>') + '</div>';
+        (past ? '<span class="pd2dt">ผ่านแล้ว</span>' : (xe ? '<span class="pd2dt bad">ติดงด</span>' : '') + '<select data-ch="pdOv" data-v="' + d + '"><option value="">เข้าเวรเอง</option><option value="__ex">⛔ งดวันนี้ (ไม่เข้าเวรวันนี้)</option><option value="__sat">⛔ งดวันนี้ — เข้า ๒ วันติดกัน เสาร์-อาทิตย์</option>' + others.map(function(o){ return '<option value="' + o.id + '">' + esc(pShort(o)) + ' เข้าแทน</option>'; }).join('') + '</select>') + '</div>'; }).join('') + '</div>' : '<div class="pd2e">ไม่มีวันเข้าเวรในเดือนนี้</div>') + '</div>';
   // งดเวรทั้งหมดของคนนี้ (ลบได้)
   var exAll = S.exemptions.filter(function(e){ return e.key === k; }).sort(function(a, b){ return (b.from || '').localeCompare(a.from || ''); });
   var exCur = exAll.filter(function(e){ return !e.to || e.to >= tdy; }), exOld = exAll.filter(function(e){ return e.to && e.to < tdy; });
@@ -8396,7 +8404,7 @@ function movePerson(i, dir){
 }
 var CH = {
   lcol: function(t){ var l = list(t.dataset.v); if (l) { l.color = t.value; save(); render(); } },
-  pdOv: function(t){ var P = pdState(), k = ym(), d = t.dataset.v; if (t.value === '__ex') { var iso = DE.iso(S.y, S.m, +d); exApply(function(){ exPush(DE.personKey(P.p), pLabel(P.p), iso, iso, (UI.pdQ && UI.pdQ.reason) || 'งดเวร'); return 1; }, 'งดเวร ' + pShort(P.p) + ' วันที่ ' + d + ' แล้ว'); return; } S.overrides[k] = S.overrides[k] || {}; var o = S.overrides[k][P.l.id] = S.overrides[k][P.l.id] || {}; if (t.value) o[d] = t.value; else delete o[d]; save(); render(); toast(t.value ? 'สลับเวรวันที่ ' + d + ' แล้ว' : 'คืนค่าเดิมแล้ว'); },
+  pdOv: function(t){ var P = pdState(), k = ym(), d = t.dataset.v; if (t.value === '__ex' || t.value === '__sat') { var iso = DE.iso(S.y, S.m, +d), sat = t.value === '__sat'; exApply(function(){ exPush(DE.personKey(P.p), pLabel(P.p), iso, iso, sat ? 'เข้า ๒ วันติดกัน เสาร์ - อาทิตย์ งดเวร' : ((UI.pdQ && UI.pdQ.reason) || 'งดเวร')); return 1; }, 'งดเวร ' + pShort(P.p) + ' วันที่ ' + d + ' แล้ว'); return; } S.overrides[k] = S.overrides[k] || {}; var o = S.overrides[k][P.l.id] = S.overrides[k][P.l.id] || {}; if (t.value) o[d] = t.value; else delete o[d]; save(); render(); toast(t.value ? 'สลับเวรวันที่ ' + d + ' แล้ว' : 'คืนค่าเดิมแล้ว'); },
   pdF: function(t){ var P = pdState(), ok = DE.personKey(P.p); P.p[t.dataset.f] = t.value.trim(); var nk = DE.personKey(P.p); if (ok !== nk) { S.exemptions.forEach(function(e){ if (e.key === ok) { e.key = nk; e.label = pLabel(P.p); } }); S.tokens.forEach(function(x){ if (x.key === ok) x.key = nk; }); if (S.phones && S.phones[ok]) { S.phones[nk] = S.phones[ok]; delete S.phones[ok]; } } save(); render(); },
   esOn: function(t){ esg().on = t.checked; save(); render(); },
   esH: function(t){ esg().h = +t.value; save(); render(); },
