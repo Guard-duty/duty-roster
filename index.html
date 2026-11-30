@@ -1502,7 +1502,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-1650';
+var APP_VER = '2569.11.30-1710';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -2381,7 +2381,7 @@ function sigHtml(dtYM){
     var pos = String(s.position || '').split('\n').filter(function(x){ return x.trim(); });
     var dt = s.date != null && s.date !== '' ? s.date : ' '.repeat(8) + monthShort(dtYM[0], dtYM[1]);
     return '<div class="sig">' + (s.head ? '<div class="h">' + esc(s.head) + '</div>' : '') +
-      '<div class="ln' + (esignFor(s.name) ? ' esl' : '') + '" style="margin-top:18px">' + esc(s.rank || '') + ' '.repeat(s.rank ? 2 : 0) + (esignFor(s.name) ? esignImg(esignFor(s.name)) : '') + '..........................................</div>' +
+      '<div class="ln' + (esignFor(s.name) ? ' esl' : '') + '" style="margin-top:18px">' + esc(s.rank || '') + ' '.repeat(s.rank ? 2 : 0) + (esignFor(s.name) ? esignImg(esignFor(s.name)) : '') + '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</div>' +
       '<div class="ln">( ' + (s.name ? esc(s.name) : ' '.repeat(40)) + ' )</div>' +
       pos.map(function(x){ return '<div class="ln">' + esc(x) + '</div>'; }).join('') +
       '<div class="ln">' + esc(dt) + '</div></div>';
@@ -2611,7 +2611,7 @@ function exportXls(){
         '<Row><Cell ss:MergeAcross="' + (C - 1) + '" ss:StyleID="c"><Data ss:Type="String">' + xmlEsc('รวมเป็นเงินทั้งสิ้น ' + fmt(M.money) + ' บาท (' + bahtText(M.money) + ')') + '</Data></Cell></Row>';
       S.signers.forEach(function(sg){ if (!(sg.head || sg.name)) return;
         var col = M.cols + 2;
-        x += '<Row/><Row><Cell ss:Index="' + col + '"><Data ss:Type="String">' + xmlEsc(sg.head) + '</Data></Cell></Row><Row/><Row><Cell ss:Index="' + col + '" ss:MergeAcross="2" ss:StyleID="c"><Data ss:Type="String">' + xmlEsc((sg.rank || '') + '  ..............................') + '</Data></Cell></Row><Row><Cell ss:Index="' + col + '" ss:MergeAcross="2" ss:StyleID="c"><Data ss:Type="String">( ' + xmlEsc(sg.name || '                              ') + ' )</Data></Cell></Row>' +
+        x += '<Row/><Row><Cell ss:Index="' + col + '"><Data ss:Type="String">' + xmlEsc(sg.head) + '</Data></Cell></Row><Row/><Row><Cell ss:Index="' + col + '" ss:MergeAcross="2" ss:StyleID="c"><Data ss:Type="String">' + xmlEsc((sg.rank || '') + '          ') + '</Data></Cell></Row><Row><Cell ss:Index="' + col + '" ss:MergeAcross="2" ss:StyleID="c"><Data ss:Type="String">( ' + xmlEsc(sg.name || '                              ') + ' )</Data></Cell></Row>' +
           String(sg.position || '').split('\n').filter(Boolean).map(function(pp){ return '<Row><Cell ss:Index="' + col + '" ss:MergeAcross="2" ss:StyleID="c"><Data ss:Type="String">' + xmlEsc(pp) + '</Data></Cell></Row>'; }).join('') +
           '<Row><Cell ss:Index="' + col + '" ss:MergeAcross="2" ss:StyleID="c"><Data ss:Type="String">' + xmlEsc(sg.date || monthShort.apply(null, nextYM(S.y, S.m))) + '</Data></Cell></Row>';
       });
@@ -2638,7 +2638,7 @@ function exportXls(){
     M.footer.forEach(function(f){ x += '<Row><Cell ss:Index="' + (M.cols + 2) + '" ss:MergeAcross="1"><Data ss:Type="String">' + xmlEsc(f) + '</Data></Cell></Row>'; });
     if (S.revision) x += '<Row><Cell ss:Index="2"><Data ss:Type="String">' + xmlEsc(S.revision) + '</Data></Cell></Row>';
     S.signers.forEach(function(s){ if (!(s.head || s.name)) return;
-      x += '<Row/><Row><Cell ss:Index="' + (M.cols + 3) + '"><Data ss:Type="String">' + xmlEsc(s.head) + '</Data></Cell></Row><Row/><Row><Cell ss:Index="' + (M.cols + 3) + '" ss:StyleID="c"><Data ss:Type="String">' + xmlEsc((s.rank || '') + '  ..............................') + '</Data></Cell></Row><Row><Cell ss:Index="' + (M.cols + 3) + '" ss:StyleID="c"><Data ss:Type="String">( ' + xmlEsc(s.name || '                              ') + ' )</Data></Cell></Row><Row><Cell ss:Index="' + (M.cols + 3) + '" ss:StyleID="c"><Data ss:Type="String">' + xmlEsc(String(s.position || '').replace(/\n/g, ' ')) + '</Data></Cell></Row>';
+      x += '<Row/><Row><Cell ss:Index="' + (M.cols + 3) + '"><Data ss:Type="String">' + xmlEsc(s.head) + '</Data></Cell></Row><Row/><Row><Cell ss:Index="' + (M.cols + 3) + '" ss:StyleID="c"><Data ss:Type="String">' + xmlEsc((s.rank || '') + '          ') + '</Data></Cell></Row><Row><Cell ss:Index="' + (M.cols + 3) + '" ss:StyleID="c"><Data ss:Type="String">( ' + xmlEsc(s.name || '                              ') + ' )</Data></Cell></Row><Row><Cell ss:Index="' + (M.cols + 3) + '" ss:StyleID="c"><Data ss:Type="String">' + xmlEsc(String(s.position || '').replace(/\n/g, ' ')) + '</Data></Cell></Row>';
     });
     x += '</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><PageSetup><Layout x:Orientation="Portrait" xmlns:x="urn:schemas-microsoft-com:office:excel"/></PageSetup><FitToPage/><Print><FitWidth>1</FitWidth><FitHeight>0</FitHeight><PaperSizeIndex>9</PaperSizeIndex></Print></WorksheetOptions></Worksheet>';
   });
@@ -2816,7 +2816,7 @@ function dl(v, w){ return '<span class="dl" style="min-width:' + (w || 0) + 'px"
 function sigBlock(s, opts){
   opts = opts || {};
   var pos = String(s.pos || '').split('\n').filter(Boolean);
-  return '<div class="csig">' + (opts.head ? '<div>' + esc(opts.head) + '</div>' : '') + '<div class="' + (esignFor(s.name) ? 'esl' : '') + '" style="margin-top:' + (opts.gap || 22) + 'px">' + esc(s.rank || '') + '  ' + (esignFor(s.name) ? esignImg(esignFor(s.name)) : '') + '.......................................' + (opts.role ? ' ' + esc(opts.role) : '') + '</div>' +
+  return '<div class="csig">' + (opts.head ? '<div>' + esc(opts.head) + '</div>' : '') + '<div class="' + (esignFor(s.name) ? 'esl' : '') + '" style="margin-top:' + (opts.gap || 22) + 'px">' + esc(s.rank || '') + '  ' + (esignFor(s.name) ? esignImg(esignFor(s.name)) : '') + '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + (opts.role ? ' ' + esc(opts.role) : '') + '</div>' +
     '<div>( ' + (s.name ? esc(s.name) : ' '.repeat(36)) + ' )</div>' + pos.map(function(x){ return '<div>' + esc(x) + '</div>'; }).join('') + (opts.date ? '<div>' + esc(opts.date) + '</div>' : '') + '</div>';
 }
 function budgetF(){
@@ -2860,7 +2860,7 @@ function claimCoverHtml(){
     '<tr><td></td><td></td><td>ซึ่งปฏิบัติหน้าที่นอกเวลาราชการดังนี้</td><td></td><td></td><td></td><td></td></tr>' +
     lines.map(function(x, i){ var last = i === lines.length - 1; return '<tr><td></td><td></td><td class="c">' + esc(x[0]) + '</td><td class="n">' + fmt2(x[1]) + '</td><td></td><td class="n">' + (last ? fmt2(C.total) : '') + '</td><td></td></tr>'; }).join('') +
     new Array(4).join('<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>') +
-    '<tr><td></td><td></td><td class="c">' + esc(pay.rank) + '&nbsp;&nbsp;.................................&nbsp;ผู้เบิก<br>( ' + esc(pay.name) + ' )<br>' + String(pay.pos || '').split('\n').map(esc).join('<br>') + '</td><td></td><td></td><td></td><td></td></tr>' +
+    '<tr><td></td><td></td><td class="c">' + esc(pay.rank) + '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ผู้เบิก<br>( ' + esc(pay.name) + ' )<br>' + String(pay.pos || '').split('\n').map(esc).join('<br>') + '</td><td></td><td></td><td></td><td></td></tr>' +
     new Array(Math.max(1, empty)).join('<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>') +
     '<tr class="tt"><td colspan="2">รวมใบสำคัญ ' + dl('', 60) + '</td><td>ฉบับ</td><td colspan="2" class="r">เงิน</td><td class="n box">' + fmt2(C.total) + '</td><td class="c box">-</td></tr></tbody></table>' +
     '<div style="margin:4px 0">(ตัวอักษร)&nbsp;&nbsp; (' + esc(bahtText(C.total)) + ')</div>' +
@@ -2889,9 +2889,9 @@ function claimEvidenceHtml(r){
   h += '<tr class="sum"><td colspan="' + colsBefore + '" class="nob"></td><td class="c box">' + fmt2(r.amt) + '</td><td colspan="3" class="nob"></td></tr></tbody></table>';
   var cert = S.claim.certifier, chk = S.claim.checker;
   h += '<div style="display:flex;justify-content:space-between;margin-top:22px">' +
-    '<div>รวมจ่ายเงินทั้งสิ้น ' + esc(bahtText(r.amt)) + '<br>ขอรับรองว่าผู้มีรายชื่อข้างต้นปฏิบัติหน้าที่เผชิญเหตุการณ์จริง<br>ลงชื่อ&nbsp; ' + esc(cert.rank) + '&nbsp;&nbsp;............................................&nbsp;&nbsp;ผู้รับรองการปฏิบัติหน้าที่เผชิญเหตุการณ์' +
+    '<div>รวมจ่ายเงินทั้งสิ้น ' + esc(bahtText(r.amt)) + '<br>ขอรับรองว่าผู้มีรายชื่อข้างต้นปฏิบัติหน้าที่เผชิญเหตุการณ์จริง<br>ลงชื่อ&nbsp; ' + esc(cert.rank) + '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ผู้รับรองการปฏิบัติหน้าที่เผชิญเหตุการณ์' +
     '<div style="padding-left:12%">( ' + esc(cert.name) + ' )<br>' + String(cert.pos || '').split('\n').map(esc).join('<br>') + '</div></div>' +
-    '<div style="text-align:center;min-width:34%">ลงชื่อ&nbsp; ' + esc(chk.rank) + '&nbsp;&nbsp;............................................&nbsp;&nbsp;ผู้จ่ายเงิน<br>(' + esc(chk.name) + ')<br>' + String(chk.pos || '').split('\n').map(esc).join('<br>') + '</div></div></div>';
+    '<div style="text-align:center;min-width:34%">ลงชื่อ&nbsp; ' + esc(chk.rank) + '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ผู้จ่ายเงิน<br>(' + esc(chk.name) + ')<br>' + String(chk.pos || '').split('\n').map(esc).join('<br>') + '</div></div></div>';
   return h;
 }
 /* ④ บัญชีรายชื่อ (ผนวก) */
@@ -5015,7 +5015,7 @@ function esignCard(){
     '<label class="chk"><input type="checkbox" data-ch="esOn"' + (E.on && E.img ? ' checked' : '') + (E.img ? '' : ' disabled') + '> ใส่ลายเซ็นในเอกสาร</label></div>';
   h += '<div class="esgrid"><div><div class="small muted" style="margin-bottom:4px">เซ็นในกรอบ (เมาส์/นิ้ว) หรืออัปโหลดรูปลายเซ็นบนกระดาษขาว</div><canvas id="esPad" width="520" height="170" class="espad"></canvas>' +
     '<div class="row" style="margin-top:6px"><button class="btn sm pri" data-act="esSavePad">💾 ใช้ลายเซ็นที่เซ็น</button><button class="btn sm" data-act="esClearPad">ล้างกรอบ</button><label class="btn sm">📷 อัปโหลดรูปลายเซ็น<input type="file" accept="image/*" data-ch="esFile" hidden></label></div></div>' +
-    '<div><div class="small muted" style="margin-bottom:4px">ตัวอย่างในเอกสาร</div><div class="esprev annex">' + (E.img ? '<div class="sig"><div class="h">' + esc(sg.head || 'ตรวจถูกต้อง') + '</div><div class="ln esl">' + esc(sg.rank || '') + '  ' + esignImg(E) + '..........................................</div><div class="ln">( ' + esc(sg.name || '') + ' )</div></div>' : '<div class="muted small" style="padding:30px;text-align:center">ยังไม่มีลายเซ็น</div>') + '</div>' +
+    '<div><div class="small muted" style="margin-bottom:4px">ตัวอย่างในเอกสาร</div><div class="esprev annex">' + (E.img ? '<div class="sig"><div class="h">' + esc(sg.head || 'ตรวจถูกต้อง') + '</div><div class="ln esl">' + esc(sg.rank || '') + '  ' + esignImg(E) + '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</div><div class="ln">( ' + esc(sg.name || '') + ' )</div></div>' : '<div class="muted small" style="padding:30px;text-align:center">ยังไม่มีลายเซ็น</div>') + '</div>' +
     (E.img ? '<div class="row" style="margin-top:6px"><label class="field">ขนาด<input type="range" min="28" max="80" value="' + (E.h || 46) + '" data-ch="esH"></label><button class="btn sm red" data-act="esDel">ลบลายเซ็น</button></div>' : '') + '</div></div>' +
     '<div class="small muted" style="margin-top:6px">ใช้เฉพาะเมื่อเจ้าของลายเซ็นอนุญาต • ลายเซ็นเก็บในข้อมูลระบบ (Drive ของหน่วย) • ปิดได้ทุกเมื่อ แล้วพิมพ์ให้เซ็นด้วยปากกาตามปกติ</div></div>';
   return h;
@@ -7555,7 +7555,7 @@ var DEPT_ACT = {
   dCleanPrint: function(){ dDocOpen('clean'); return; var R = deptClean(S.y, S.m);
     var b = '<h1>ตารางเวรทำความสะอาด แผนกธุรการและกำลังพล</h1><h2>' + esc(unitFullName()) + ' ประจำเดือน ' + esc(monthLabel()) + '</h2><table><thead><tr><th style="width:18%">วันที่</th><th style="width:28%">ผู้กำกับดูแล</th>' + Array.from({ length: R.per }, function(_, k){ return '<th>ผู้ทำความสะอาด ' + (k + 1) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       R.rows.map(function(r){ return '<tr><td class="c">' + DE.WD[DE.wday(S.y, S.m, r.d)] + ' ' + T(String(r.d)) + ' ' + DE.MONTHS_S[S.m - 1] + '</td>' + (r.wstart ? '<td rowspan="' + R.weeks[r.wi].length + '">' + (r.sup ? esc(pLabel(r.sup)) : '-') + '</td>' : '') + r.crew.map(function(c){ return '<td>' + (c.p ? esc(pLabel(c.p)) : '-') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>' +
-      '<div class="sig">ตรวจถูกต้อง<br><br>.............................................<br>หน.ผธก.' + esc(S.unit.replace(/^รร\./, 'รร.')) + '</div>';
+      '<div class="sig">ตรวจถูกต้อง<br><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>หน.ผธก.' + esc(S.unit.replace(/^รร\./, 'รร.')) + '</div>';
     dPrintHtml('เวรทำความสะอาด', b); },
   dListCopy: function(){ var t = dDocText('list'); try { navigator.clipboard.writeText(t).then(function(){ toast('คัดลอกรายชื่อแล้ว'); }); } catch (e) { showText('รายชื่อ ผธก.', t); } return;
     var P = S.dept.people; t = '';
@@ -7610,7 +7610,7 @@ function dSigHtml(){
   var es = esignFor(s.name), pos = String(s.position || '').split('\n').filter(function(x){ return x.trim(); });
   var dt = s.date ? s.date : ' '.repeat(8) + monthShort(S.y, S.m);
   return '<div class="dsigs"><div class="dsig">' + (s.head ? '<div class="h">' + esc(s.head) + '</div>' : '') +
-    '<div class="ln">' + esc(s.rank || '') + (s.rank ? '  ' : '') + (es ? esignImg(es) : '') + '..........................................</div>' +
+    '<div class="ln">' + esc(s.rank || '') + (s.rank ? '  ' : '') + (es ? esignImg(es) : '') + '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</div>' +
     '<div class="ln">( ' + (s.name ? esc(s.name) : ' '.repeat(40)) + ' )</div>' + pos.map(function(x){ return '<div class="ln">' + esc(x) + '</div>'; }).join('') +
     '<div class="ln">' + esc(dt) + '</div></div></div>';
 }
