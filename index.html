@@ -1504,7 +1504,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-1815';
+var APP_VER = '2569.11.30-1830';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -2416,7 +2416,7 @@ function sigHtml(dtYM){
   return '<div class="sigs">' + sg.map(function(s){
     var pos = String(s.position || '').split('\n').filter(function(x){ return x.trim(); });
     var dt = s.date != null && s.date !== '' ? s.date : monthShort(dtYM[0], dtYM[1]);
-    return '<div class="sig"><div class="hw">' + (s.head ? '<div class="h">' + esc(s.head) + '</div>' : '') + '<div class="rk' + (esignFor(s.name) ? ' esl' : '') + '"' + sigRk(s) + '>' + esc(s.rank || '') + (esignFor(s.name) ? esignImg(esignFor(s.name)) : '') + '</div></div>' +
+    return '<div class="sig"><div class="hw">' + (s.head ? '<div class="h">' + esc(s.head) + '</div>' : '') + '<div class="rk' + (esignFor(s.name) ? ' esl' : '') + '"' + sigRk(s) + '>' + sigNb(sigLay(s).rk) + esc(s.rank || '') + (esignFor(s.name) ? esignImg(esignFor(s.name)) : '') + '</div></div>' +
       '<div class="ln nm">' + sigNb(sigLay(s).nm) + '(' + (s.name ? esc(s.name) : ' '.repeat(40)) + ')</div>' +
       pos.map(function(x, i){ return '<div class="ln ps">' + sigNb(sigLay(s).ps[Math.min(i, 1)]) + esc(x) + '</div>'; }).join('') +
       '<div class="ln dt">' + sigNb(sigLay(s).dt) + esc(dt) + '</div></div>';
@@ -5041,9 +5041,9 @@ function parseMasterXlsx(F){
 
 window.addEventListener('beforeunload', function(e){ if (GMODE && UI.gPending) { e.preventDefault(); e.returnValue = 'ข้อมูลยังบันทึกลง Drive ไม่เสร็จ'; return e.returnValue; } });
 /* ===================== ลายเซ็นอิเล็กทรอนิกส์ ===================== */
-function sigLay(s){ return /พีรภัทร/.test((s && s.name) || '') ? { rk: 0, nm: 6.4, ps: [1.05, 5.05], dt: 10.6 } : { rk: 0, nm: 7.3, ps: [6.2, 6.2], dt: 12 }; }
+function sigLay(s){ return /พีรภัทร/.test((s && s.name) || '') ? { rk: 2.6, nm: 6.4, ps: [1.1, 5.3], dt: 10.4 } : { rk: 0, nm: 7.3, ps: [6.2, 6.2], dt: 12 }; }
 function sigNb(em){ return '\u00a0'.repeat(Math.round(em / 0.28)); }
-function sigRk(s){ var L = sigLay(s); return L.rk ? ' style="margin-left:' + (L.rk * 0.28).toFixed(2) + 'em"' : ''; }
+function sigRk(s){ return ''; }
 function esg(){ S.esign = S.esign || { img: '', on: false, h: 46, who: 'พีรภัทร' }; return S.esign; }
 function esignFor(name){ var E = S.esign; return E && E.img && E.on && name && DE.norm(name).indexOf(DE.norm(E.who || '')) >= 0 ? E : null; }
 function esignImg(E){ return '<img class="esig" src="' + E.img + '" style="height:' + (E.h || 46) + 'px" alt="">'; }
@@ -7660,7 +7660,7 @@ function dSigHtml(){
   var s = dSigner(); if (!(s.head || s.name || s.position)) return '';
   var es = esignFor(s.name), pos = String(s.position || '').split('\n').filter(function(x){ return x.trim(); });
   var dt = s.date ? s.date : ' '.repeat(8) + monthShort(S.y, S.m);
-  return '<div class="dsigs"><div class="dsig"><div class="hw">' + (s.head ? '<div class="h">' + esc(s.head) + '</div>' : '') + '<div class="rk"' + sigRk(s) + '>' + esc(s.rank || '') + (es ? esignImg(es) : '') + '</div></div>' +
+  return '<div class="dsigs"><div class="dsig"><div class="hw">' + (s.head ? '<div class="h">' + esc(s.head) + '</div>' : '') + '<div class="rk"' + sigRk(s) + '>' + sigNb(sigLay(s).rk) + esc(s.rank || '') + (es ? esignImg(es) : '') + '</div></div>' +
     '<div class="ln nm">' + sigNb(sigLay(s).nm) + '(' + (s.name ? esc(s.name) : ' '.repeat(40)) + ')</div>' + pos.map(function(x, i){ return '<div class="ln ps">' + sigNb(sigLay(s).ps[Math.min(i, 1)]) + esc(x) + '</div>'; }).join('') +
     '<div class="ln dt">' + sigNb(sigLay(s).dt) + esc(dt) + '</div></div></div>';
 }
