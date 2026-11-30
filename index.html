@@ -159,7 +159,7 @@ table.t tr.dim td{opacity:.5}
 .annex .sig{width:250px;min-width:250px;box-sizing:border-box}
 .annex .sig .h{margin-bottom:0}
 .annex .sig .ln{text-align:center}
-.ink1{color:#0b2a8a}.ink2{color:#1a63d6}.ink3{color:#c0172b}.ink4{color:#0a6b2c}.hl{-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:0 .15em;border-radius:2px}.hly{background:#fff176}.hlg{background:#b9f6ca}.hlp{background:#ffc1d9}.hlb{background:#b3e5fc}.hw .rk.rkb{margin-left:-.18em}.sig{position:relative;left:-2em}.vh{visibility:hidden}.hw .rk.rku{left:0}.ink{color:#0b2a8a}.hw .rk img.esig{margin-left:4.3em;margin-bottom:-6px}.hw .rk[style] img.esig{margin-left:0}.hw{position:relative;width:fit-content;padding-bottom:1.4em;text-align:left}.hw .h{line-height:1.4em;margin:0!important}.hw .rk{position:absolute;left:100%;bottom:0;line-height:1.4em;white-space:nowrap}
+.sigxs-x{}.annex .sigs:has(.sigx){display:block}.sigx{position:relative;width:17em;height:10.2em;margin-left:auto;margin-right:6mm;flex:none;text-align:left}.sx-el{position:absolute;left:var(--x);top:var(--y);white-space:nowrap;line-height:1.4em;text-align:left}.sx-sg{line-height:0;pointer-events:auto}.sx-dd{position:absolute;right:100%;padding-right:.3em;white-space:nowrap}body.sxedit #main .sx-el{cursor:move;outline:1px dashed rgba(43,107,224,.55);outline-offset:1px;touch-action:none;user-select:none}body.sxedit #main .sx-el.sel{outline:2px solid #2b6be0;background:rgba(43,107,224,.1)}@media print{.sx-el{outline:none!important;background:none!important}}.ink1{color:#0b2a8a}.ink2{color:#1a63d6}.ink3{color:#c0172b}.ink4{color:#0a6b2c}.hl{-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:0 .15em;border-radius:2px}.hly{background:#fff176}.hlg{background:#b9f6ca}.hlp{background:#ffc1d9}.hlb{background:#b3e5fc}.hw .rk.rkb{margin-left:-.18em}.sig{position:relative;left:-2em}.vh{visibility:hidden}.hw .rk.rku{left:0}.ink{color:#0b2a8a}.hw .rk img.esig{margin-left:4.3em;margin-bottom:-6px}.hw .rk[style] img.esig{margin-left:0}.hw{position:relative;width:fit-content;padding-bottom:1.4em;text-align:left}.hw .h{line-height:1.4em;margin:0!important}.hw .rk{position:absolute;left:100%;bottom:0;line-height:1.4em;white-space:nowrap}
 .ln.nm,.ln.ps,.ln.dt{text-align:left!important;white-space:nowrap}
 .annex.editing [contenteditable]{outline:1px dashed #b9c7a0;outline-offset:-1px;cursor:text}
 .annex.editing [contenteditable]:focus{outline:2px solid #6b8cc7;background:#f3f7ff}
@@ -1504,7 +1504,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-2520';
+var APP_VER = '2569.11.30-2640';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -2444,6 +2444,7 @@ function sigHtml(dtYM){
   var sg = S.signers.filter(function(s){ return s.head || s.name || s.position; });
   if (!sg.length) return '';
   return '<div class="sigs">' + sg.map(function(s){
+    if (sigLay(s).rkb) return sigxHtml(s, dtYM);
     var pos = String(s.position || '').split('\n').filter(function(x){ return x.trim(); });
     var dt = s.date != null && s.date !== '' ? s.date : monthShort(dtYM[0], dtYM[1]);
     return '<div class="sig"><div class="hw">' + (s.head ? '<div class="h">' + esc(s.head) + '</div>' : '') + '<div class="rk' + (esignFor(s.name) ? ' esl' : '') + (sigLay(s).under ? ' rku' : '') + (sigLay(s).rkb ? ' rkb' : '') + '"' + sigRk(s) + '>' + sigUn(s) + sigNb(sigLay(s).rk) + esc(s.rank || '') + (esignFor(s.name) ? esignImg(esignFor(s.name)) : '') + '</div></div>' +
@@ -2752,7 +2753,7 @@ function doPrint(ids, doc){
 /* ---------- official documents (Word) ---------- */
 var MONTHS_F = DE.MONTHS_L;
 var WDAY_F = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
-function th(n){ var im = [], t = String(n).replace(/<img[^>]*>/g, function(m){ im.push(m); return '\u0001' + 'x'.repeat(im.length) + '\u0002'; }); t = DE.toTh(t); return t.replace(/\u0001(x+)\u0002/g, function(m, x){ return im[x.length - 1]; }); }
+function th(n){ var im = [], t = String(n).replace(/<img[^>]*>|\s(?:style|data-k)="[^"]*"/g, function(m){ im.push(m); return '\u0001' + 'x'.repeat(im.length) + '\u0002'; }); t = DE.toTh(t); return t.replace(/\u0001(x+)\u0002/g, function(m, x){ return im[x.length - 1]; }); }
 function thShort(y, m){ return DE.MONTHS_S[m - 1] + ' ' + th(String(be(y)).slice(2)); }
 function prepYM(){ return prevYM(S.y, S.m); }
 function memoM(){ var pm = prepYM(); return S.docs.memoM || thShort(pm[0], pm[1]); }
@@ -5110,7 +5111,7 @@ function docCss(){
 }
 function pageToCanvas(paper, scale){
   scale = scale || 2;
-  var cl = paper.cloneNode(true); cl.style.zoom = ''; cl.querySelectorAll('tr[class^="xc-"]').forEach(function(e){ e.removeAttribute('class'); }); cl.querySelectorAll('[contenteditable]').forEach(function(e){ e.removeAttribute('contenteditable'); }); cl.querySelectorAll('.tick').forEach(function(e){ e.remove(); }); cl.querySelectorAll('.chg').forEach(function(e){ e.classList.remove('chg'); });
+  var cl = paper.cloneNode(true); cl.style.zoom = ''; cl.querySelectorAll('tr[class^="xc-"]').forEach(function(e){ e.removeAttribute('class'); }); cl.querySelectorAll('[contenteditable]').forEach(function(e){ e.removeAttribute('contenteditable'); }); cl.querySelectorAll('.tick').forEach(function(e){ e.remove(); }); cl.querySelectorAll('.sel').forEach(function(e){ e.classList.remove('sel'); }); cl.querySelectorAll('.chg').forEach(function(e){ e.classList.remove('chg'); });
   var z0 = paper.style.zoom; paper.style.zoom = ''; var w = paper.offsetWidth, hgt = paper.offsetHeight; paper.style.zoom = z0;
   var wrap = document.createElement('div'); wrap.className = 'pimg'; wrap.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml'); wrap.appendChild(cl);
   var st = document.createElement('style'); st.textContent = docCss(); wrap.insertBefore(st, cl);
@@ -5181,7 +5182,7 @@ function lineAnnounce(){
   return '📢 ประกาศ ขออนุญาตแจ้งเพื่อทราบครับ\n🪖 ' + (edited ? 'แก้ไข' : '') + 'เวรรักษาการณ์ ประจำเดือน ' + DE.MONTHS_S[S.m - 1] + ' ' + String(be(S.y)).slice(2) + ' ครับ @All';
 }
 function shareBar(){
-  return '<div class="sharebar"><span>📤 ส่งกลุ่มเวร:</span><button class="btn sm pri" data-act="imgCopy" title="คัดลอกรูปหน้านี้ แล้วไปวาง (Ctrl+V) ในกลุ่ม LINE">🖼️ คัดลอกรูป</button><button class="btn sm" data-act="imgDl">⬇ ดาวน์โหลดรูป</button><button class="btn sm" data-act="imgAll">⬇ รูปทุกผนวก (.zip)</button><button class="btn sm" data-act="annCopy" title="' + esc(lineAnnounce()) + '">📋 ข้อความประกาศ</button>' + foldBtn() + '<button class="btn sm" data-act="boardDlg" title="ปกหัวกระดาษ มีจุดเจาะรู ไว้ติดบอร์ดประกาศ">📌 ปกติดบอร์ด</button></div>';
+  return '<div class="sharebar"><span>📤 ส่งกลุ่มเวร:</span><button class="btn sm pri" data-act="imgCopy" title="คัดลอกรูปหน้านี้ แล้วไปวาง (Ctrl+V) ในกลุ่ม LINE">🖼️ คัดลอกรูป</button><button class="btn sm" data-act="imgDl">⬇ ดาวน์โหลดรูป</button><button class="btn sm" data-act="imgAll">⬇ รูปทุกผนวก (.zip)</button><button class="btn sm' + (UI.sxEdit ? ' pri' : '') + '" data-act="sxMode" title="คลิกเลือก ลากย้าย ลูกศรขยับ ดับเบิลคลิกแก้ข้อความ ของช่องตรวจถูกต้อง">✋ จัดตำแหน่งลายเซ็น</button>' + (UI.sxEdit ? '<button class="btn sm" data-act="sxReset">↺ คืนตำแหน่งต้นแบบ</button>' : '') + '<button class="btn sm" data-act="annCopy" title="' + esc(lineAnnounce()) + '">📋 ข้อความประกาศ</button>' + foldBtn() + '<button class="btn sm" data-act="boardDlg" title="ปกหัวกระดาษ มีจุดเจาะรู ไว้ติดบอร์ดประกาศ">📌 ปกติดบอร์ด</button></div>';
 }
 
 /* ===================== เทียบกับครั้งก่อน: ไฮไลต์ในฉบับปัจจุบัน ===================== */
@@ -5839,9 +5840,9 @@ function stoChecks(add){
 var OWN_HASH0 = '50f4db2ddca40fadb6eed3019452414d8a7ed121485f2551ce7588dc1148ef58';
 var OWN_KEY = 'dutyOwner.v1', OWN_HRS = 8;
 // ส่วนตั้งค่าระบบ — ต้องเป็นเจ้าของเสมอ
-var OWN_SYS = { act: 'lcolReset miOk mRank mRankAll esSavePad esClearPad esDel esMv esSwap esInk esHl esStep esNewDlg esNewSave esProDel clLogoDel clLogoTog rotDlg rotFix rotSkip rotOrder rotGAdd rotGDel sortSeed ordPrev resetHol resetAll addList delList addSigner delSigner copyGs showGs goSetup updGo updRevert updUseIndex ghSave updCopyCode pwaTeam pwaInvite aiKeySave aiKeyDel stoDlg stoGo stoCheck stoBack stoClean stoCleanRun bakRestore logRestore restoreVer delVer forceSave purgeEx ownMode ownCode', ch: 'lcol esDd esDdOn esInkAll esHlT esnFile clLogo esOn esH esFile masterFile rule hol sg rotMember wmode isg il ifolder drv importJson stoD' };
+var OWN_SYS = { act: 'lcolReset miOk mRank mRankAll esSavePad esClearPad esDel esMv esSwap esInk sxReset sxSave esHl esStep esNewDlg esNewSave esProDel clLogoDel clLogoTog rotDlg rotFix rotSkip rotOrder rotGAdd rotGDel sortSeed ordPrev resetHol resetAll addList delList addSigner delSigner copyGs showGs goSetup updGo updRevert updUseIndex ghSave updCopyCode pwaTeam pwaInvite aiKeySave aiKeyDel stoDlg stoGo stoCheck stoBack stoClean stoCleanRun bakRestore logRestore restoreVer delVer forceSave purgeEx ownMode ownCode', ch: 'lcol esDd esDdOn esInkAll esHlT esnFile clLogo esOn esH esFile masterFile rule hol sg rotMember wmode isg il ifolder drv importJson stoD' };
 // ดูได้อย่างเดียว (เมื่อล็อกทั้งระบบ) — คำสั่งที่ไม่เปลี่ยนข้อมูล
-var OWN_VIEW = { act: 'tab pickList pickSetList preview payView doc docPrev rep rcMode printOne doPrint printPay printEast printClaim printRep printDoc selAll logView logSide logPrint closeModal copyModal copyMsg imgCopy annCopy newsReload newsMore newsJump agMore agAll exovView exovAll cmpAll cmpMode ownCancel agNo kvToggle kvMic kvMode botPick botSel botHear botTone dSub clPoster dCleanCopy dCleanPrint dListCopy dListPrint dActCopy dDoc dDocPrint dDocImg dDocSave dDocTxt dAll dAllAll dAllPrint dAllImg dAllTxt dGrpEd stagDlg stPrint stImg stKindB boardDlg archOff stTh dDayTxt dRegF dRegRemind paperO ddFitT ddEditT ddEdReset layEdit layFold layHide layUp layDown layW layReset healthDlg healthRe healthCopy healthSave healthFix botEdit botEditX botSave botDel unitTog chImgDel chDocDel chatOpen chatClose chatMin chatMax chatClear chatSug chatCopy chatSend pwaSave pwaReset pwaInstall stRefresh stGo balGo annTone annAi aiWrite aiSetup annCopy annStyle annWhy annCopyOne annCopyAll asstOpen asstClose asstGo asstPrint exportJson driveLoad stoRefresh stoCleanPrev msgStep ownOpen ownIn ownOut prevMonth hiTab', ch: 'pbq psearch exFilter cmpA cmpB cmpId cmpShow msgDay logAll logList printSel pdOv hpSrc pwInv chatCtx chImg ownPw annF annPick hrWho annAiTxt hiSel' };
+var OWN_VIEW = { act: 'tab pickList pickSetList preview payView doc docPrev rep rcMode printOne doPrint printPay printEast printClaim printRep printDoc selAll logView logSide logPrint closeModal copyModal copyMsg imgCopy annCopy newsReload newsMore newsJump agMore agAll exovView exovAll cmpAll cmpMode ownCancel agNo kvToggle kvMic kvMode botPick botSel botHear botTone dSub sxMode clPoster dCleanCopy dCleanPrint dListCopy dListPrint dActCopy dDoc dDocPrint dDocImg dDocSave dDocTxt dAll dAllAll dAllPrint dAllImg dAllTxt dGrpEd stagDlg stPrint stImg stKindB boardDlg archOff stTh dDayTxt dRegF dRegRemind paperO ddFitT ddEditT ddEdReset layEdit layFold layHide layUp layDown layW layReset healthDlg healthRe healthCopy healthSave healthFix botEdit botEditX botSave botDel unitTog chImgDel chDocDel chatOpen chatClose chatMin chatMax chatClear chatSug chatCopy chatSend pwaSave pwaReset pwaInstall stRefresh stGo balGo annTone annAi aiWrite aiSetup annCopy annStyle annWhy annCopyOne annCopyAll asstOpen asstClose asstGo asstPrint exportJson driveLoad stoRefresh stoCleanPrev msgStep ownOpen ownIn ownOut prevMonth hiTab', ch: 'pbq psearch exFilter cmpA cmpB cmpId cmpShow msgDay logAll logList printSel pdOv hpSrc pwInv chatCtx chImg ownPw annF annPick hrWho annAiTxt hiSel' };
 (function(){ ['act', 'ch'].forEach(function(k){ var o = {}; OWN_SYS[k].split(' ').forEach(function(x){ o[x] = 1; }); OWN_SYS[k] = o; o = {}; OWN_VIEW[k].split(' ').forEach(function(x){ o[x] = 1; }); OWN_VIEW[k] = o; }); })();
 function ownSess(){ try { var o = JSON.parse(sessionStorage.getItem(OWN_KEY) || 'null'); if (o && o.until > Date.now()) return o; } catch (e) {} return null; }
 function isOwner(){ return !!ownSess(); }
@@ -8743,8 +8744,73 @@ CH.esDd = function(t){ var f = t.dataset.f; esUpd(function(E){ E.dd = E.dd || { 
 CH.esInkAll = function(t){ esUpd(function(E){ E.inkAll = t.checked; }); };
 CH.esHlT = function(t){ var f = t.dataset.f; esUpd(function(E){ E.hl = E.hl || { c: '', t: {} }; E.hl.t = E.hl.t || {}; E.hl.t[f] = t.checked ? 1 : 0; if (t.checked && !E.hl.c) E.hl.c = 'y'; }); };
 CH.esnFile = function(t){ var f = t.files[0]; t.value = ''; if (!f) return; var rd = new FileReader(); rd.onload = function(){ var im = new Image(); im.onload = function(){ var c = document.createElement('canvas'), k = Math.min(1, 1200 / im.width); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); var u = trimCanvas(c, true); if (!u) { toast('ไม่พบลายเซ็นในรูป'); return; } (UI.esNew = UI.esNew || {}).img = u; var pv = document.getElementById('esnPrev'); if (pv) { pv.src = u; pv.style.display = ''; } }; im.src = rd.result; }; rd.readAsDataURL(f); };
+/* ===== บล็อก "ตรวจถูกต้อง" แบบกำหนดพิกัด X/Y รายองค์ประกอบ (ต้นแบบ: เบญจพร) ===== */
+var SX = { h: [1.68, 1.39], rk: [5.13, 3.09], nm: [7.48, 4.43], p1: [7.86, 5.82], p2: [6.81, 7.16], dt: [10.84, 8.34], sg: [9.4, 1.55] };
+function sxPos(k){ var o = (S.sigPos || {})[k]; if (o && o.length === 2) return [+o[0], +o[1]]; if (SX[k]) return SX[k]; var n = parseInt(String(k).slice(1), 10) || 3; return [SX.p2[0], +(SX.p2[1] + (n - 2) * 1.34).toFixed(2)]; }
+function sxEl(k, cls, html){ var p = sxPos(k); return '<div class="sx-el ' + cls + '" data-k="' + k + '" style="--x:' + p[0].toFixed(2) + 'em;--y:' + p[1].toFixed(2) + 'em">' + html + '</div>'; }
+function sigDtParts(s, y, m){
+  var E = esignFor(s.name), has = s.date != null && s.date !== '';
+  if (!E) return ['', has ? esc(s.date) : esc(monthShort(y, m))];
+  var dd = E.dd, day, rest;
+  if (dd && dd.on) { var yy = String(dd.y || be(y)).replace(/\D/g, ''); if (+yy > 1900 && +yy < 2400) yy = String(+yy + 543); yy = yy.slice(-2); day = esc(T(String(+dd.d || DE.dim(y, m)))); rest = esc(DE.MONTHS_S[(+dd.m || m) - 1]) + ' ' + esc(T(yy)); }
+  else if (has) return ['', esc(s.date)];
+  else { day = esc(T(String(DE.dim(y, m)))); rest = esc(monthShort(y, m)); }
+  var ic = inkCls(E), all = E.inkAll;
+  return [ic ? '<span class="ink ' + ic + '">' + day + '</span>' : day, ic && all ? '<span class="ink ' + ic + '">' + rest + '</span>' : rest];
+}
+function sigxHtml(s, dtYM){
+  var pos = String(s.position || '').split('\n').filter(function(x){ return x.trim(); }), E = esignFor(s.name), dp = sigDtParts(s, dtYM[0], dtYM[1]);
+  var h = '<div class="sigx">' + sxEl('h', 'sx-h', esc(s.head || '')) + sxEl('rk', 'sx-rk', esc(s.rank || ''));
+  if (E) { var p = sxPos('sg'); h += '<img class="sx-el sx-sg" data-k="sg" src="' + E.img + '" style="--x:' + p[0].toFixed(2) + 'em;--y:' + p[1].toFixed(2) + 'em;height:' + ((E.h || 46) / 23).toFixed(2) + 'em;transform:translate(' + ((E.x || 0) / 23).toFixed(2) + 'em,' + ((E.y || 0) / 23).toFixed(2) + 'em)" alt="">'; }
+  h += sxEl('nm', 'sx-nm', '(' + (s.name ? esc(s.name) : '') + ')') + pos.map(function(x, i){ return sxEl('p' + (i + 1), 'sx-p', esc(x)); }).join('') + sxEl('dt', 'sx-dt', (dp[0] ? '<span class="sx-dd">' + dp[0] + '</span>' : '') + dp[1]);
+  return h + '</div>';
+}
+function sxSigner(){ return S.signers.find(function(x){ return sigLay(x).rkb; }) || S.signers[0] || {}; }
+function applySx(){
+  try { document.body.classList.toggle('sxedit', !!UI.sxEdit); document.querySelectorAll('.sx-el.sel').forEach(function(e){ e.classList.remove('sel'); });
+    if (UI.sxEdit && UI.sxSel) document.querySelectorAll('#main .sx-el[data-k="' + UI.sxSel + '"]').forEach(function(e){ e.classList.add('sel'); }); } catch (e) {}
+}
+var _renderSx = render; render = function(){ var r = _renderSx.apply(this, arguments); applySx(); return r; };
+document.addEventListener('pointerdown', function(e){
+  if (!UI.sxEdit) return; var el = e.target.closest && e.target.closest('.sx-el');
+  if (!el || !el.closest('#main')) { if (UI.sxSel && !(e.target.closest && e.target.closest('[data-act]'))) { UI.sxSel = null; applySx(); } return; }
+  e.preventDefault();
+  if (ownNeed('act', 'esMv')) { ownGuard('act', 'esMv', function(){}); return; }
+  var k = el.dataset.k, box = el.closest('.sigx'), sc = (box.getBoundingClientRect().width / box.offsetWidth) || 1, em = parseFloat(getComputedStyle(box).fontSize) || 16, p0 = sxPos(k), x0 = e.clientX, y0 = e.clientY, moved = false;
+  UI.sxSel = k; applySx();
+  var mv = function(ev){ var dx = (ev.clientX - x0) / (sc * em), dy = (ev.clientY - y0) / (sc * em); if (Math.abs(dx) + Math.abs(dy) > .03) moved = true; el.style.setProperty('--x', (p0[0] + dx).toFixed(2) + 'em'); el.style.setProperty('--y', (p0[1] + dy).toFixed(2) + 'em'); };
+  var up = function(){ document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up);
+    if (!moved) return; S.sigPos = S.sigPos || {}; S.sigPos[k] = [+parseFloat(el.style.getPropertyValue('--x')).toFixed(2), +parseFloat(el.style.getPropertyValue('--y')).toFixed(2)]; esRegenSigs(); save(); };
+  document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+});
+document.addEventListener('keydown', function(e){
+  if (!UI.sxEdit || !UI.sxSel || !/^Arrow/.test(e.key)) return; var a = document.activeElement; if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+  if (ownNeed('act', 'esMv')) return; e.preventDefault();
+  var st = e.shiftKey ? .2 : .04, p = sxPos(UI.sxSel).slice(); if (e.key === 'ArrowLeft') p[0] -= st; if (e.key === 'ArrowRight') p[0] += st; if (e.key === 'ArrowUp') p[1] -= st; if (e.key === 'ArrowDown') p[1] += st;
+  S.sigPos = S.sigPos || {}; S.sigPos[UI.sxSel] = [+p[0].toFixed(2), +p[1].toFixed(2)]; esRegenSigs(); save(); render();
+});
+document.addEventListener('dblclick', function(e){
+  if (!UI.sxEdit) return; var el = e.target.closest && e.target.closest('.sx-el'); if (!el || !el.closest('#main')) return;
+  var k = el.dataset.k, s = sxSigner(), pos = String(s.position || '').split('\n').filter(function(x){ return x.trim(); }), cur = '';
+  if (k === 'sg') { toast('ลายเซ็น: เปลี่ยนรูปที่การ์ด "ลายเซ็นอิเล็กทรอนิกส์" ในแท็บตั้งค่า'); return; }
+  if (k === 'h') cur = s.head || ''; else if (k === 'rk') cur = s.rank || ''; else if (k === 'nm') cur = String(s.name || '').replace(/[\s ]+/g, ' '); else if (k === 'dt') cur = s.date || ''; else cur = pos[(parseInt(k.slice(1), 10) || 1) - 1] || '';
+  modal('<h2 class="ezmt" style="color:var(--olive)">✏ แก้ข้อความ</h2><label class="field"><input id="sxTxt" style="width:100%" value="' + esc(cur) + '"></label>' + (k === 'dt' ? '<div class="small muted">เว้นว่าง = ใช้วันที่อัตโนมัติ/ตามเมนูวันที่</div>' : '') + '<div class="ezmb"><button class="btn" data-act="closeModal">ยกเลิก</button><button class="btn pri" data-act="sxSave" data-v="' + k + '">💾 บันทึก</button></div>', 480);
+  setTimeout(function(){ var i = document.getElementById('sxTxt'); if (i) { i.focus(); i.select(); } }, 30);
+});
+var ES3_ACT = {
+  sxMode: function(){ UI.sxEdit = !UI.sxEdit; if (!UI.sxEdit) UI.sxSel = null; render(); toast(UI.sxEdit ? 'โหมดจัดตำแหน่ง: คลิกเลือก • ลากย้าย • ลูกศรขยับ • ดับเบิลคลิกแก้ข้อความ' : 'ปิดโหมดจัดตำแหน่งแล้ว'); },
+  sxReset: function(){ showConfirm('คืนตำแหน่งทุกองค์ประกอบเป็นค่าเริ่มต้นตามภาพต้นแบบ?', function(){ S.sigPos = {}; esRegenSigs(); save(); render(); }); },
+  sxSave: function(t){
+    var k = t.dataset.v, v = ((document.getElementById('sxTxt') || {}).value || '').trim(), s = sxSigner();
+    if (k === 'h') s.head = v; else if (k === 'rk') s.rank = v; else if (k === 'dt') s.date = v;
+    else if (k === 'nm') { var w = v.split(/\s+/); s.name = w.length > 1 ? w[0] + '    ' + w.slice(1).join(' ') : v; }
+    else { var pos = String(s.position || '').split('\n').filter(function(x){ return x.trim(); }), i = (parseInt(k.slice(1), 10) || 1) - 1; if (v) pos[i] = v; else pos.splice(i, 1); s.position = pos.join('\n'); }
+    var pr = (S.esigs || []).find(function(x){ return x.id === S.esigActive; }); if (pr && s === S.signers[0]) { pr.rank = s.rank; pr.name = s.name; pr.position = s.position; }
+    document.getElementById('modal').innerHTML = ''; esRegenSigs(); save(); render(); toast('แก้ข้อความแล้ว');
+  }
+};
 CH.clLogo = function(t){ var f = t.files[0]; t.value = ''; if (!f) return; var rd = new FileReader(); rd.onload = function(){ var im = new Image(); im.onload = function(){ var k = Math.min(1, 400 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); S.imgLogo = cv.toDataURL('image/png'); S.imgLogoOn = true; save(); render(); toast('เพิ่มโลโก้แล้ว — จะแสดงในรูปตารางใหญ่'); }; im.onerror = function(){ toast('อ่านรูปไม่ได้'); }; im.src = rd.result; }; rd.readAsDataURL(f); };
-Object.assign(ACT, STO_ACT, OWN_ACT, SUB_ACT, ANN_ACT, ES_ACT, ES_SWAP, ES2_ACT, BAL_ACT, AI_ACT, GAR_ACT, ROT_ACT, ST_ACT, PWA_ACT, UPD_ACT, CHAT_ACT, AG_ACT, EX2_ACT, BOT_ACT, UNIT_ACT, HEALTH_ACT, LAY_ACT, DEPT_ACT, STAG_ACT, DADM_ACT, PAPER_ACT); Object.assign(CH, STO_CH, OWN_CH, SUB_CH, ANN_CH, GAR_CH, PWA_CH, UPD_CH, CHAT_CH, EX2_CH, DEPT_CH, STAG_CH, DADM_CH, PAPER_CH);
+Object.assign(ACT, STO_ACT, OWN_ACT, SUB_ACT, ANN_ACT, ES_ACT, ES_SWAP, ES2_ACT, ES3_ACT, BAL_ACT, AI_ACT, GAR_ACT, ROT_ACT, ST_ACT, PWA_ACT, UPD_ACT, CHAT_ACT, AG_ACT, EX2_ACT, BOT_ACT, UNIT_ACT, HEALTH_ACT, LAY_ACT, DEPT_ACT, STAG_ACT, DADM_ACT, PAPER_ACT); Object.assign(CH, STO_CH, OWN_CH, SUB_CH, ANN_CH, GAR_CH, PWA_CH, UPD_CH, CHAT_CH, EX2_CH, DEPT_CH, STAG_CH, DADM_CH, PAPER_CH);
 setTimeout(function(){ try { statPing(); } catch (e) {} }, 2500);
 init();
 })();
