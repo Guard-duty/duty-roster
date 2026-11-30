@@ -1504,7 +1504,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-2035';
+var APP_VER = '2569.11.30-2050';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -2286,7 +2286,7 @@ function viewPrint(){
   h += '<div class="row">' + avail.map(function(l){ return '<label class="chk" style="margin-right:8px"><input type="checkbox" data-ch="printSel" data-v="' + l.id + '"' + (UI.printSel[l.id] ? ' checked' : '') + '> ' + esc(l.annex + ' ' + l.short) + '</label>'; }).join('') + '</div>' +
     '<div class="row" style="margin-top:8px;align-items:flex-end"><label class="field">คำสั่งที่<input type="text" data-ch="ord" data-f="no" value="' + esc(ordInfo().no) + '" placeholder="เว้นว่างไว้เขียนมือ" style="width:130px"></label><label class="field">ลงวันที่ (กรณีไม่ใช่สิ้นเดือน)<input type="date" data-ch="ordD" value="' + esc(ordInfo().iso || '') + '"></label><button class="btn sm" data-act="ordAuto" title="ใช้วันสิ้นเดือนอัตโนมัติ">↺ สิ้นเดือนอัตโนมัติ</button><span class="muted small">หัวบัญชีทุกผนวกจะขึ้น: ประกอบคำสั่ง … ที่ ' + esc(ordInfo().no || '…') + ' ลง <b>' + esc(ordDateTxt()) + '</b></span></div>' +
     (doc === 'pay' ? '<div class="row" style="margin-top:8px"><label class="chk"><input type="checkbox" data-ch="paySum"' + (UI.paySum !== false ? ' checked' : '') + '> เพิ่มหน้าสรุปรวมทุกบัญชี</label></div>' : '') +
-    '<div class="row" style="margin-top:10px"><button class="btn red" data-act="doPrint">🖨️ พิมพ์ (' + (sel.length + (doc === 'pay' && UI.paySum !== false && sel.length ? 1 : 0)) + ' หน้า)</button><button class="btn" data-act="exportXls">⬇ ส่งออก Excel</button>' +
+    '<div class="row" style="margin-top:10px"><button class="btn red" data-act="doPrint">🖨️ พิมพ์ (' + (sel.length + (doc === 'pay' && UI.paySum !== false && sel.length ? 1 : 0)) + ' หน้า)</button><button class="btn" data-act="exportXls">⬇ ส่งออก Excel</button><button class="btn" data-act="imgPrintAll" title="บันทึกทุกหน้าที่แสดงอยู่ด้านล่างเป็นรูป PNG รวมไฟล์ .zip">🖼️ บันทึกรูปทั้งหมดหน้านี้</button>' +
     '<button class="btn sm" data-act="selAll" data-v="1">เลือกทั้งหมด</button><button class="btn sm" data-act="selAll" data-v="0">ไม่เลือก</button>' +
     '<span class="muted small">ฟอนต์พิมพ์: ' + esc(UI.font) + (UI.font === 'Sarabun' ? ' (ไม่พบ TH SarabunIT๙ ในเครื่อง — ใช้ฟอนต์ใกล้เคียงแทน)' : '') + '</span></div></div>';
   var issues = [];
@@ -5159,6 +5159,19 @@ function allAnnexImages(){
     dlBlob(new Blob([zip], { type: 'application/zip' }), 'บัญชีเวร_' + DE.MONTHS_S[S.m - 1].replace(/\./g, '') + String(be(S.y)).slice(2) + '_รูปทุกผนวก.zip');
     toast('ดาวน์โหลดรูปทุกผนวกแล้ว (.zip)');
   }).catch(function(){ host.remove(); toast('สร้างรูปไม่สำเร็จ'); });
+}
+
+function savePagesZip(){
+  var P = currentPapers(); if (!P.length) { toast('ไม่มีหน้าเอกสาร'); return; }
+  var files = [], used = {};
+  toast('กำลังสร้างรูป ' + P.length + ' หน้า…');
+  P.reduce(function(pr, p, i){ return pr.then(function(){ return pageToCanvas(p).then(canvasBlob).then(function(b){ return b.arrayBuffer(); }).then(function(ab){
+    var tg = p.closest('.pwrap'), t = tg && tg.querySelector('.ptag span'), nm = ((i + 1 < 10 ? '0' : '') + (i + 1) + '_' + (t ? t.textContent : 'หน้า')).replace(/[\\\/:*?"<>|\s]+/g, '_').replace(/\.+/g, '');
+    if (used[nm]) nm += '_' + i; used[nm] = 1; files.push({ name: nm + '.png', data: new Uint8Array(ab) });
+  }); }); }, Promise.resolve()).then(function(){
+    dlBlob(new Blob([DOCGEN.zip(files)], { type: 'application/zip' }), 'เวร_' + DE.MONTHS_S[S.m - 1].replace(/\./g, '') + String(be(S.y)).slice(2) + '_รูปทุกหน้า_' + P.length + 'หน้า.zip');
+    toast('บันทึกรูปทุกหน้าแล้ว (.zip ' + P.length + ' รูป)');
+  }).catch(function(){ toast('สร้างรูปไม่สำเร็จ'); });
 }
 function lineAnnounce(){
   var mine = (S.archive || []).filter(function(a){ return a.ym === ym(); }), edited = mine.length > 0;
@@ -8333,7 +8346,7 @@ var ACT = {
   esSavePad: function(){ var c = document.getElementById('esPad'); if (!c || !c._dirty) { toast('เซ็นในกรอบก่อน'); return; } var cp = document.createElement('canvas'); cp.width = c.width; cp.height = c.height; cp.getContext('2d').drawImage(c, 0, 0); var u = trimCanvas(cp, false); if (u) esSet(u); },
   esClearPad: function(){ var c = document.getElementById('esPad'); if (c) { c.getContext('2d').clearRect(0, 0, c.width, c.height); c._dirty = 0; } },
   esDel: function(){ showConfirm('ลบลายเซ็นอิเล็กทรอนิกส์?', function(){ var E = esg(); E.img = ''; E.on = false; save(); render(); }); },
-  imgCopy: function(){ copyDocImage(); }, imgDl: function(){ downloadDocImages(); }, imgAll: function(){ allAnnexImages(); },
+  imgCopy: function(){ copyDocImage(); }, imgDl: function(){ downloadDocImages(); }, imgAll: function(){ allAnnexImages(); }, imgPrintAll: function(){ savePagesZip(); },
   annCopy: function(){ var t = lineAnnounce(); try { navigator.clipboard.writeText(t).then(function(){ toast('คัดลอกข้อความประกาศแล้ว'); }, function(){ showText('ข้อความประกาศ', 'คัดลอกไปวางในกลุ่ม LINE', t); }); } catch (e) { showText('ข้อความประกาศ', 'คัดลอกไปวางในกลุ่ม LINE', t); } },
   rotFix: function(){ rotatePosts(1, true); delete S.rotPending; var hs = S.history[S.history.length - 1]; if (hs) hs.rotated = true; save(); render(); toast('วนรายชื่อผนวก ' + rotPath() + ' แล้ว — ต่อรอบจากคนถัดไปของแต่ละชุด'); },
   rotSkip: function(){ delete S.rotPending; save(); render(); },
