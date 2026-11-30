@@ -1504,12 +1504,12 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-2240';
+var APP_VER = '2569.11.30-2300';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
 var gTimer = null;
-function gState(){ var o = {}; Object.keys(S).forEach(function(k){ o[k] = S[k]; }); o.archive = (S.archive || []).map(function(a){ var c = {}; Object.keys(a).forEach(function(k){ if (k !== 'state') c[k] = a[k]; }); return c; }); return JSON.stringify(o); }
+function gState(){ var o = {}; Object.keys(S).forEach(function(k){ o[k] = S[k]; }); o._savedAt = Date.now(); o.archive = (S.archive || []).map(function(a){ var c = {}; Object.keys(a).forEach(function(k){ if (k !== 'state') c[k] = a[k]; }); return c; }); return JSON.stringify(o); }
 function gSave(force){
   if (!GMODE) return; if (UI.noSync) { setSync('ออฟไลน์ — ยังไม่บันทึกขึ้น Drive • รีเฟรชเมื่อมีเน็ต'); return; } clearTimeout(gTimer); UI.gPending = true;
   gTimer = setTimeout(function(){
@@ -1528,15 +1528,19 @@ function showConflict(r){
 function gLoad(){
   setSync('กำลังโหลดจาก Drive…');
   return gcall('loadState').then(function(r){
-    if (r && r.json) { S = JSON.parse(r.json); UI.rev = r.rev; try { localStorage.setItem(LS, r.json); } catch (e) {} }
+    var LOC = null, locAt = 0; try { LOC = load(); locAt = +(localStorage.getItem(LS + '.at') || 0); } catch (e) {}
+    if (r && r.json) { S = JSON.parse(r.json); UI.rev = r.rev; var remAt = +(S._savedAt || 0); UI.noSync = 0;
+      if (LOC && locAt && locAt > remAt + 60000 && JSON.stringify(LOC) !== JSON.stringify(S)) { var drv = r.json; UI._keepNewer = { loc: LOC, at: locAt, rem: remAt }; }
+      else { try { localStorage.setItem(LS, r.json); localStorage.setItem(LS + '.at', String(remAt || Date.now())); } catch (e) {} } }
     else { S = load() || clone(SEED); UI.rev = r ? r.rev : 0; }
     migrate(); _snap = null; _arch = null; LOGBASE = null; UNDO = []; REDO = []; UI.listId = UI.setListId = (S.lists.find(function(l){ return l.active !== false; }) || S.lists[0]).id;
     render(); setSync('เชื่อมต่อ Google Drive แล้ว');
+    if (UI._keepNewer) { var KN = UI._keepNewer; UI._keepNewer = null; showConfirm('🔒 ข้อมูลในเครื่องนี้ใหม่กว่าข้อมูลบน Drive (บันทึกเมื่อ ' + new Date(KN.at).toLocaleString('th-TH') + ') — อาจเป็นเพราะบันทึกขึ้น Drive ไม่สำเร็จ หรือมีเครื่องอื่นเขียนทับด้วยข้อมูลเก่า\n\nใช้ข้อมูลในเครื่องนี้ (ใหม่กว่า) แล้วบันทึกขึ้น Drive?', function(){ S = KN.loc; migrate(); _snap = null; _arch = null; LOGBASE = null; UNDO = []; REDO = []; UI.listId = UI.setListId = (S.lists.find(function(l){ return l.active !== false; }) || S.lists[0]).id; safeSetLocal(JSON.stringify(S)); gSave(true); render(); toast('ใช้ข้อมูลที่ใหม่กว่าในเครื่องแล้ว'); }); }
     if (!r || !r.json) gSave(true);
   }).catch(function(e){
     var msg = String((e && e.message) || e || '');
     if (window.PWA && /รหัสทีม|ยังไม่ได้ตั้งรหัสทีม/.test(msg)) { pwaConnect(msg); return; }
-    var L = load(); S = L || clone(SEED); migrate(); if (window.PWA) UI.noSync = 1;
+    var L = load(); S = L || clone(SEED); migrate(); UI.noSync = 1; clearTimeout(UI._gRetry); UI._gRetry = setTimeout(function(){ UI.noSync = 0; gLoad(); }, 20000);
     if (window.PWA && !L) { pwaConnect('เชื่อมต่อไม่ได้: ' + msg + ' — ตรวจอินเทอร์เน็ต ลิงก์ระบบ และรหัสทีม'); return; }
     render(); setSync(window.PWA ? 'ออฟไลน์ — ดูข้อมูลล่าสุดในเครื่อง (การแก้ไขจะยังไม่บันทึกขึ้น Drive)' : 'โหลดจาก Drive ไม่ได้ — ใช้ข้อมูลในเครื่อง'); });
 }
@@ -1555,7 +1559,7 @@ function save(){
     if (_logBase) { try { logChange(_logBase, archState(), isNew); } catch (e) {} cur = JSON.stringify(S); }
   }
   _snap = cur; _snapT = now; _arch = archState(); _logKeep = S.changelog;
-  safeSetLocal(cur); gSave(); try { autoBackup(cur); } catch (e) {}
+  safeSetLocal(cur); try { localStorage.setItem(LS + '.at', String(Date.now())); } catch (e) {} gSave(); try { autoBackup(cur); } catch (e) {}
   var ub = document.querySelector('.undobar'); if (ub) ub.outerHTML = undoBar(); try { hdrUndo(); } catch (e) {}
 }
 function restoreState(json, prefix){
@@ -1941,7 +1945,7 @@ function healthNewer(){
 }
 function healthBanner(){
   var el = document.getElementById('hbanner'); if (!el) { el = document.createElement('div'); el.id = 'hbanner'; var m = document.getElementById('main'); if (!m) return; m.parentNode.insertBefore(el, m); }
-  var h = '', nv = healthNewer();
+  var h = '', nv = healthNewer(); try { if (nv && sessionStorage.getItem('dutyReloaded') !== nv) { sessionStorage.setItem('dutyReloaded', nv); setTimeout(function(){ location.reload(); }, 1200); } } catch (e) {}
   // (ปิดแถบแจ้ง Code.gs เก่า — ดูสถานะได้ที่ปุ่ม 🩺)
   if (nv) h += '<div class="hbn o"><span>🔄</span><div><b>มีเวอร์ชันใหม่ ' + esc(nv) + '</b><small>เครื่องนี้ยังเปิดเวอร์ชัน ' + esc(APP_VER) + ' อยู่</small></div><button class="btn sm pri" onclick="location.reload()">โหลดใหม่</button></div>';
   el.innerHTML = h;
