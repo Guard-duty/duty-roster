@@ -1504,7 +1504,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-1940';
+var APP_VER = '2569.11.30-1955';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -2722,7 +2722,7 @@ function doPrint(ids, doc){
 /* ---------- official documents (Word) ---------- */
 var MONTHS_F = DE.MONTHS_L;
 var WDAY_F = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
-function th(n){ return DE.toTh(n); }
+function th(n){ var im = [], t = String(n).replace(/<img[^>]*>/g, function(m){ im.push(m); return '\u0001' + (im.length - 1) + '\u0002'; }); t = DE.toTh(t); return t.replace(/\u0001(\d+)\u0002/g, function(m, i){ return im[+i]; }); }
 function thShort(y, m){ return DE.MONTHS_S[m - 1] + ' ' + th(String(be(y)).slice(2)); }
 function prepYM(){ return prevYM(S.y, S.m); }
 function memoM(){ var pm = prepYM(); return S.docs.memoM || thShort(pm[0], pm[1]); }
@@ -5044,7 +5044,7 @@ window.addEventListener('beforeunload', function(e){ if (GMODE && UI.gPending) {
 function sigLay(s){ return /พีรภัทร/.test((s && s.name) || '') ? { rk: 2.6, nm: 6.4, ps: [1.1, 5.3], dt: 10.4 } : { rk: 0, nm: 7.3, ps: [6.2, 6.2], dt: 12 }; }
 function sigNb(em){ return '\u00a0'.repeat(Math.round(em / 0.28)); }
 function sigPre(pos){ var t = String((pos && pos[pos.length - 1]) || ''), i = t.indexOf(' '); return i > 0 ? t.slice(0, i + 1) : ''; }
-function sigDtHtml(s, y, m){ if (s.date != null && s.date !== '') return esc(s.date); var d = monthShort(y, m); if (!esignFor(s.name)) return esc(d); return '<span class="ink" style="color:#0b2a8a">' + esc(T(String(DE.dim(y, m)))) + '</span> ' + esc(d); }
+function sigDtHtml(s, y, m){ if (s.date != null && s.date !== '') return esc(s.date); var d = monthShort(y, m); if (!esignFor(s.name)) return esc(d); var E = esignFor(s.name), dd = esc(T(String(DE.dim(y, m)))); return (E && E.ink === 'blue' ? '<span class="ink" style="color:#0b2a8a">' + dd + '</span>' : dd) + ' ' + esc(d); }
 function sigRk(s){ return ''; }
 function esg(){ S.esign = S.esign || { img: '', on: false, h: 46, who: 'พีรภัทร' }; return S.esign; }
 var LIVE_ES = null;
@@ -5825,7 +5825,7 @@ function stoChecks(add){
 var OWN_HASH0 = '50f4db2ddca40fadb6eed3019452414d8a7ed121485f2551ce7588dc1148ef58';
 var OWN_KEY = 'dutyOwner.v1', OWN_HRS = 8;
 // ส่วนตั้งค่าระบบ — ต้องเป็นเจ้าของเสมอ
-var OWN_SYS = { act: 'lcolReset miOk mRank mRankAll esSavePad esClearPad esDel esMv esSwap rotDlg rotFix rotSkip rotOrder rotGAdd rotGDel sortSeed ordPrev resetHol resetAll addList delList addSigner delSigner copyGs showGs goSetup updGo updRevert updUseIndex ghSave updCopyCode pwaTeam pwaInvite aiKeySave aiKeyDel stoDlg stoGo stoCheck stoBack stoClean stoCleanRun bakRestore logRestore restoreVer delVer forceSave purgeEx ownMode ownCode', ch: 'lcol esOn esH esFile masterFile rule hol sg rotMember wmode isg il ifolder drv importJson stoD' };
+var OWN_SYS = { act: 'lcolReset miOk mRank mRankAll esSavePad esClearPad esDel esMv esSwap esInk rotDlg rotFix rotSkip rotOrder rotGAdd rotGDel sortSeed ordPrev resetHol resetAll addList delList addSigner delSigner copyGs showGs goSetup updGo updRevert updUseIndex ghSave updCopyCode pwaTeam pwaInvite aiKeySave aiKeyDel stoDlg stoGo stoCheck stoBack stoClean stoCleanRun bakRestore logRestore restoreVer delVer forceSave purgeEx ownMode ownCode', ch: 'lcol esOn esH esFile masterFile rule hol sg rotMember wmode isg il ifolder drv importJson stoD' };
 // ดูได้อย่างเดียว (เมื่อล็อกทั้งระบบ) — คำสั่งที่ไม่เปลี่ยนข้อมูล
 var OWN_VIEW = { act: 'tab pickList pickSetList preview payView doc docPrev rep rcMode printOne doPrint printPay printEast printClaim printRep printDoc selAll logView logSide logPrint closeModal copyModal copyMsg imgCopy annCopy newsReload newsMore newsJump agMore agAll exovView exovAll cmpAll cmpMode ownCancel agNo kvToggle kvMic kvMode botPick botSel botHear botTone dSub dCleanCopy dCleanPrint dListCopy dListPrint dActCopy dDoc dDocPrint dDocImg dDocSave dDocTxt dAll dAllAll dAllPrint dAllImg dAllTxt dGrpEd stagDlg stPrint stImg stKindB boardDlg archOff stTh dDayTxt dRegF dRegRemind paperO ddFitT ddEditT ddEdReset layEdit layFold layHide layUp layDown layW layReset healthDlg healthRe healthCopy healthSave healthFix botEdit botEditX botSave botDel unitTog chImgDel chDocDel chatOpen chatClose chatMin chatMax chatClear chatSug chatCopy chatSend pwaSave pwaReset pwaInstall stRefresh stGo balGo annTone annAi aiWrite aiSetup annCopy annStyle annWhy annCopyOne annCopyAll asstOpen asstClose asstGo asstPrint exportJson driveLoad stoRefresh stoCleanPrev msgStep ownOpen ownIn ownOut prevMonth hiTab', ch: 'pbq psearch exFilter cmpA cmpB cmpId cmpShow msgDay logAll logList printSel pdOv hpSrc pwInv chatCtx chImg ownPw annF annPick hrWho annAiTxt hiSel' };
 (function(){ ['act', 'ch'].forEach(function(k){ var o = {}; OWN_SYS[k].split(' ').forEach(function(x){ o[x] = 1; }); OWN_SYS[k] = o; o = {}; OWN_VIEW[k].split(' ').forEach(function(x){ o[x] = 1; }); OWN_VIEW[k] = o; }); })();
@@ -6121,16 +6121,19 @@ var ES_ACT = {
 };
 
 var ES_SWAP = {
+  esInk: function(t){ esg().ink = t.dataset.v === 'blue' ? 'blue' : 'black'; save(); render(); },
   esSwap: function(t){ var id = t.dataset.v, L = S.esigs || [], cur = L.find(function(p){ return p.id === S.esigActive; }), nx = L.find(function(p){ return p.id === id; }); if (!nx || nx === cur) return;
     var E = esg(); if (cur) { cur.h = E.h; cur.x = E.x || 0; cur.y = E.y || 0; if (E.img) cur.img = E.img; }
     var sg = S.signers[0] = S.signers[0] || { head: 'ตรวจถูกต้อง', date: '' }; sg.rank = nx.rank; sg.name = nx.name; sg.position = nx.position;
-    S.esign = { img: nx.img, on: !!nx.img, who: nx.who, h: nx.h || 52, x: nx.x || 0, y: nx.y || 0, def: 0 }; S.esigActive = nx.id;
+    S.esign = { img: nx.img, on: !!nx.img, who: nx.who, h: nx.h || 52, x: nx.x || 0, y: nx.y || 0, def: 0, ink: E.ink || 'black' }; S.esigActive = nx.id;
     var pe = S.pageEdits || {}; Object.keys(pe).forEach(function(mk){ var mm = /^(\d{4})-(\d{2})$/.exec(mk); if (!mm) return; Object.keys(pe[mk] || {}).forEach(function(k){ var h = pe[mk][k]; if (typeof h !== 'string' || h.indexOf('class="sigs"') < 0) return; var tp = document.createElement('template'); tp.innerHTML = h; tp.content.querySelectorAll('.sigs').forEach(function(e){ var n = document.createElement('template'); n.innerHTML = th(sigHtml(prevYM(+mm[1], +mm[2]))); e.replaceWith(n.content); }); pe[mk][k] = tp.innerHTML; }); });
     save(); render(); toast('สลับผู้ลงนามเป็น ' + nx.label); }
 };
 var _esignCard1 = esignCard;
-esignCard = function(){ var h = _esignCard1(), L = S.esigs || []; if (L.length < 2) return h;
-  var r = '<div class="row" style="margin:6px 0;align-items:center;gap:6px"><span class="small muted">สลับผู้ลงนาม + ลายเซ็น:</span>' + L.map(function(p){ return '<button class="btn sm' + (p.id === S.esigActive ? ' pri' : '') + '" data-act="esSwap" data-v="' + p.id + '">' + esc(p.label) + '</button>'; }).join('') + '</div>';
+esignCard = function(){ var h = _esignCard1(), L = S.esigs || [], EK = esg();
+  var ik = '<div class="row" style="margin:6px 0;align-items:center;gap:6px"><span class="small muted">สีหมึกวันที่:</span><button class="btn sm' + (EK.ink === 'blue' ? '' : ' pri') + '" data-act="esInk" data-v="black">⚫ หมึกดำ</button><button class="btn sm' + (EK.ink === 'blue' ? ' pri' : '') + '" data-act="esInk" data-v="blue">🔵 หมึกน้ำเงิน</button></div>';
+  if (L.length < 2) return h.replace('<div class="esgrid">', ik + '<div class="esgrid">');
+  var r = ik + '<div class="row" style="margin:6px 0;align-items:center;gap:6px"><span class="small muted">สลับผู้ลงนาม + ลายเซ็น:</span>' + L.map(function(p){ return '<button class="btn sm' + (p.id === S.esigActive ? ' pri' : '') + '" data-act="esSwap" data-v="' + p.id + '">' + esc(p.label) + '</button>'; }).join('') + '</div>';
   return h.replace('<div class="esgrid">', r + '<div class="esgrid">'); };
 
 /* ---------- ภาพรวมผู้งดเวรในแต่ละบัญชี: กลับเข้าเวรได้วันไหน ---------- */
