@@ -1502,7 +1502,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-1200';
+var APP_VER = '2569.11.30-1230';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -5285,7 +5285,7 @@ function personEditDlg(){
   h += '<div class="pd2s"><div class="pd2st">📅 เวรเดือนนี้ <small>' + (days.length ? days.length + ' ครั้ง' : 'ไม่มี') + '</small></div>' + (days.length ? '<div class="pd2ds">' + days.map(function(d){
       var iso = DE.iso(S.y, S.m, d), past = iso < tdy, xe = exInDay(d);
       return '<div class="pd2d' + (past ? ' past' : xe ? ' bad' : '') + '"><div class="pd2dn"><b>' + d + '</b><small>' + DE.WD[DE.wday(S.y, S.m, d)] + ' ' + DE.MONTHS_S[S.m - 1] + '</small></div>' +
-        (past ? '<span class="pd2dt">ผ่านแล้ว</span>' : (xe ? '<span class="pd2dt bad">ติดงด</span>' : '') + '<select data-ch="pdOv" data-v="' + d + '"><option value="">เข้าเวรเอง</option>' + others.map(function(o){ return '<option value="' + o.id + '">' + esc(pShort(o)) + ' เข้าแทน</option>'; }).join('') + '</select>') + '</div>'; }).join('') + '</div>' : '<div class="pd2e">ไม่มีวันเข้าเวรในเดือนนี้</div>') + '</div>';
+        (past ? '<span class="pd2dt">ผ่านแล้ว</span>' : (xe ? '<span class="pd2dt bad">ติดงด</span>' : '') + '<select data-ch="pdOv" data-v="' + d + '"><option value="">เข้าเวรเอง</option><option value="__ex">⛔ งดวันนี้ (ไม่เข้าเวรวันนี้)</option>' + others.map(function(o){ return '<option value="' + o.id + '">' + esc(pShort(o)) + ' เข้าแทน</option>'; }).join('') + '</select>') + '</div>'; }).join('') + '</div>' : '<div class="pd2e">ไม่มีวันเข้าเวรในเดือนนี้</div>') + '</div>';
   // งดเวรทั้งหมดของคนนี้ (ลบได้)
   var exAll = S.exemptions.filter(function(e){ return e.key === k; }).sort(function(a, b){ return (b.from || '').localeCompare(a.from || ''); });
   var exCur = exAll.filter(function(e){ return !e.to || e.to >= tdy; }), exOld = exAll.filter(function(e){ return e.to && e.to < tdy; });
@@ -8391,7 +8391,7 @@ function movePerson(i, dir){
 }
 var CH = {
   lcol: function(t){ var l = list(t.dataset.v); if (l) { l.color = t.value; save(); render(); } },
-  pdOv: function(t){ var P = pdState(), k = ym(), d = t.dataset.v; S.overrides[k] = S.overrides[k] || {}; var o = S.overrides[k][P.l.id] = S.overrides[k][P.l.id] || {}; if (t.value) o[d] = t.value; else delete o[d]; save(); render(); toast(t.value ? 'สลับเวรวันที่ ' + d + ' แล้ว' : 'คืนค่าเดิมแล้ว'); },
+  pdOv: function(t){ var P = pdState(), k = ym(), d = t.dataset.v; if (t.value === '__ex') { var iso = DE.iso(S.y, S.m, +d); exApply(function(){ exPush(DE.personKey(P.p), pLabel(P.p), iso, iso, (UI.pdQ && UI.pdQ.reason) || 'งดเวร'); return 1; }, 'งดเวร ' + pShort(P.p) + ' วันที่ ' + d + ' แล้ว'); return; } S.overrides[k] = S.overrides[k] || {}; var o = S.overrides[k][P.l.id] = S.overrides[k][P.l.id] || {}; if (t.value) o[d] = t.value; else delete o[d]; save(); render(); toast(t.value ? 'สลับเวรวันที่ ' + d + ' แล้ว' : 'คืนค่าเดิมแล้ว'); },
   pdF: function(t){ var P = pdState(), ok = DE.personKey(P.p); P.p[t.dataset.f] = t.value.trim(); var nk = DE.personKey(P.p); if (ok !== nk) { S.exemptions.forEach(function(e){ if (e.key === ok) { e.key = nk; e.label = pLabel(P.p); } }); S.tokens.forEach(function(x){ if (x.key === ok) x.key = nk; }); if (S.phones && S.phones[ok]) { S.phones[nk] = S.phones[ok]; delete S.phones[ok]; } } save(); render(); },
   esOn: function(t){ esg().on = t.checked; save(); render(); },
   esH: function(t){ esg().h = +t.value; save(); render(); },
