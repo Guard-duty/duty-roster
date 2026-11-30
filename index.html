@@ -1314,7 +1314,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.29-2700';
+var APP_VER = '2569.11.30-0930';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -1649,7 +1649,7 @@ function unitFullName(){ return S.unitFull || 'โรงเรียนสงค
 function unitIsFull(){ try { return localStorage.getItem('unitFull') !== '0'; } catch (e) { return true; } }
 function unitShow(){ return unitIsFull() ? unitFullName() : S.unit; }
 var UNIT_ACT = { unitTog: function(){ try { localStorage.setItem('unitFull', unitIsFull() ? '0' : '1'); } catch (e) {} render(); } };
-var TABS = [['home', 'ภาพรวม'], ['roster', 'ตารางเวร'], ['exempt', 'งดเวร'], ['docs', 'คำสั่ง / หนังสือ'], ['claim', 'ชุดเบิกเผชิญเหตุ'], ['pay', 'ค่าตอบแทนเวร'], ['print', 'พิมพ์ส่งเซ็น'], ['archive', 'คลังฉบับ'], ['setup', 'รายชื่อ & ตั้งค่า'], ['install', 'ติดตั้งระบบ']];
+var TABS = [['home', 'ภาพรวม'], ['roster', 'ตารางเวร'], ['exempt', 'งดเวร'], ['docs', 'คำสั่ง / หนังสือ'], ['claim', 'ชุดเบิกเผชิญเหตุ'], ['pay', 'ค่าตอบแทนเวร'], ['dept', 'แผนกธุรการ'], ['print', 'พิมพ์ส่งเซ็น'], ['archive', 'คลังฉบับ'], ['setup', 'รายชื่อ & ตั้งค่า'], ['install', 'ติดตั้งระบบ']];
 function render(){
   try { applyCover(); } catch (e) {}
   if (UI.sim) return;
@@ -1680,6 +1680,7 @@ function renderInner(){
   else if (UI.tab === 'install') h = viewInstall();
   else if (UI.tab === 'docs') h = viewDocs();
   else if (UI.tab === 'claim') h = viewClaim();
+  else if (UI.tab === 'dept') h = viewDept();
   else if (UI.tab === 'archive') h = viewArchive();
   else h = viewPrint();
   document.getElementById('main').innerHTML = h;
@@ -2628,6 +2629,70 @@ function clmApply(){
     p.a = nm(m[0]); p.b = nm(m[1]); ov[p.id] = { a: m[0].days.slice(), b: m[1] ? m[1].days.slice() : [] }; done.push(p.label);
   });
   UI.clm = null; save(); render(); toast('ใช้รายชื่อและวันเวรแล้ว ' + done.length + ' หน้าที่ — ทุกหน้าในชุดเบิกปรับตามแล้ว');
+}
+
+/* ---------- แผนกธุรการและกำลังพล (เมนูแผนก) ---------- */
+function deptInit(){
+  if (!S.dept) S.dept = {};
+  var D = S.dept; D.people = D.people || []; D.clean = D.clean || { per: 2, base: ym(), w0: 0, s0: 0, swap: {}, grp: {} };
+  D.clean.swap = D.clean.swap || {}; D.clean.grp = D.clean.grp || {}; if (D.clean.per == null) D.clean.per = 2;
+  D.acts = D.acts || []; D.docs = D.docs || []; D.leave = D.leave || []; D.daily = D.daily || {}; D.tasks = D.tasks || []; D.taskDone = D.taskDone || {}; D.lvq = D.lvq || {};
+  return D;
+}
+function deptName(p){ return p ? ((p.rank ? p.rank + ' ' : '') + p.name + ' ' + p.surname) : ''; }
+function deptWeeks(){
+  var D = deptInit(), C = D.clean, nd = DE.dim(S.y, S.m), parts = C.base.split('-'), bi = (+parts[0]) * 12 + (+parts[1]), ci = S.y * 12 + S.m;
+  var sup = D.people.filter(function(p){ return p.sup; }), grps = {}; D.people.forEach(function(p){ if (p.clean && C.grp[p.id]) (grps[C.grp[p.id]] = grps[C.grp[p.id]] || []).push(p); });
+  var gk = Object.keys(grps).map(Number).sort(function(a, b){ return a - b; }), nw = Math.ceil(nd / 7), out = [];
+  var prevW = 0; for (var mi = bi; mi < ci; mi++) { var yy = Math.floor((mi - 1) / 12), mm = ((mi - 1) % 12) + 1; prevW += Math.ceil(DE.dim(yy, mm) / 7); }
+  if (ci < bi) prevW = 0;
+  var sw = C.swap[ym()] || {};
+  for (var w = 0; w < nw; w++) {
+    var n = prevW + w, d1 = w * 7 + 1, d2 = Math.min(nd, w * 7 + 7);
+    var sid = sw['w' + w] || (sup.length ? sup[((C.s0 || 0) + n) % sup.length].id : ''), gs = [];
+    if (gk.length) for (var j = 0; j < Math.min(C.per || 1, gk.length); j++) gs.push(gk[((C.w0 || 0) + n * (C.per || 1) + j) % gk.length]);
+    out.push({ w: w, d1: d1, d2: d2, sid: sid, gs: gs, grps: grps });
+  }
+  return { weeks: out, sup: sup, gk: gk, grps: grps };
+}
+function deptCell(key, i, f, val, w, ph){ return '<input type="text" data-ch="dp" data-k="' + key + '" data-i="' + i + '" data-f="' + f + '" value="' + esc(val == null ? '' : val) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + ' style="width:' + (w || 100) + '%">'; }
+function viewDept(){
+  var D = deptInit(), k = ym(), nd = DE.dim(S.y, S.m), done = D.taskDone[k] || {}, today = new Date(), tIso = today.getFullYear() + '-' + pad(today.getMonth() + 1) + '-' + pad(today.getDate());
+  var h = '<div class="card"><div class="hx"><h2 style="margin:0">🗂️ แผนกธุรการและกำลังพล <small>' + esc(monthLabel()) + ' • งานประจำเดือน • กำลังพลแผนก • เวรทำความสะอาด • วันลา • ยอดประจำวัน • ทะเบียนหนังสือ</small></h2></div></div>';
+  // งานประจำเดือน
+  var nDone = D.tasks.filter(function(t){ return done[t.id]; }).length;
+  h += '<div class="card"><div class="hx"><h2 style="margin:0">✅ งานประจำเดือน <small>เสร็จ ' + nDone + '/' + D.tasks.length + ' (ติ๊กแยกรายเดือน)</small></h2><button class="btn sm" data-act="dpAdd" data-v="tasks">+ เพิ่มงาน</button></div>' +
+    '<table class="t" style="margin-top:8px"><tr><th style="width:44px">เสร็จ</th><th>งาน</th><th style="width:90px">ครบกำหนดวันที่</th><th style="width:60px"></th></tr>' +
+    D.tasks.map(function(t, i){ var late = !done[t.id] && S.y * 12 + S.m <= today.getFullYear() * 12 + today.getMonth() + 1 && (S.y * 12 + S.m < today.getFullYear() * 12 + today.getMonth() + 1 || t.day < today.getDate());
+      return '<tr' + (late ? ' style="background:#fff3f0"' : '') + '><td class="c"><input type="checkbox" data-ch="dtDone" data-v="' + t.id + '"' + (done[t.id] ? ' checked' : '') + '></td><td>' + deptCell('tasks', i, 'name', t.name) + '</td><td><input type="number" min="1" max="31" data-ch="dp" data-k="tasks" data-i="' + i + '" data-f="day" value="' + (t.day || '') + '" style="width:70px"></td><td><button class="btn sm danger" data-act="dpDel" data-v="tasks" data-i="' + i + '">ลบ</button></td></tr>'; }).join('') + '</table></div>';
+  // กำลังพล
+  var gnum = function(p){ return D.clean.grp[p.id] || ''; };
+  h += '<div class="card"><div class="hx"><h2 style="margin:0">👥 กำลังพลแผนก <small>' + D.people.length + ' นาย</small></h2><button class="btn sm" data-act="dpAdd" data-v="people">+ เพิ่มคน</button></div>' +
+    '<div style="overflow:auto"><table class="t" style="margin-top:8px;min-width:900px"><tr><th style="width:76px">ยศ</th><th>ชื่อ</th><th>สกุล</th><th>ตำแหน่ง</th><th style="width:90px">สายงาน</th><th style="width:96px">โทร</th><th style="width:52px">ผู้คุม</th><th style="width:52px">ทำความสะอาด</th><th style="width:56px">กลุ่ม</th><th style="width:50px"></th></tr>' +
+    D.people.map(function(p, i){ return '<tr><td>' + deptCell('people', i, 'rank', p.rank) + '</td><td>' + deptCell('people', i, 'name', p.name) + '</td><td>' + deptCell('people', i, 'surname', p.surname) + '</td><td>' + deptCell('people', i, 'pos', p.pos) + '</td><td>' + deptCell('people', i, 'line', p.line) + '</td><td>' + deptCell('people', i, 'phone', p.phone) + '</td>' +
+      '<td class="c"><input type="checkbox" data-ch="dpChk" data-i="' + i + '" data-f="sup"' + (p.sup ? ' checked' : '') + '></td><td class="c"><input type="checkbox" data-ch="dpChk" data-i="' + i + '" data-f="clean"' + (p.clean ? ' checked' : '') + '></td><td><input type="number" min="1" max="9" data-ch="dpGrp" data-i="' + i + '" value="' + gnum(p) + '" style="width:48px"' + (p.clean ? '' : ' disabled') + '></td><td><button class="btn sm danger" data-act="dpDel" data-v="people" data-i="' + i + '">ลบ</button></td></tr>'; }).join('') + '</table></div></div>';
+  // เวรทำความสะอาด
+  var W = deptWeeks(), byId = {}; D.people.forEach(function(p){ byId[p.id] = p; });
+  h += '<div class="card"><div class="hx"><h2 style="margin:0">🧹 ผู้ควบคุมและเวรทำความสะอาดรายสัปดาห์ <small>' + esc(monthLabel()) + ' • ผลัดละ ' + (D.clean.per || 1) + ' กลุ่ม • หมุนต่อเนื่องข้ามเดือน</small></h2></div>' +
+    '<div class="row" style="margin-top:6px;gap:10px;flex-wrap:wrap">' + fld('จำนวนกลุ่มต่อสัปดาห์', 'data-ch="dcPer"', D.clean.per, 60) + '<span class="muted small" style="align-self:flex-end">สัปดาห์ = ช่วง ๗ วัน นับจากวันที่ ๑ ของเดือน • เปลี่ยนผู้ควบคุมรายสัปดาห์ได้ในช่องเลือก</span></div>' +
+    '<table class="t" style="margin-top:8px"><tr><th style="width:110px">สัปดาห์ (วันที่)</th><th style="width:260px">ผู้ควบคุม</th><th>กลุ่มทำความสะอาด</th></tr>' +
+    W.weeks.map(function(x){ return '<tr><td>' + x.d1 + '–' + x.d2 + '</td><td><select data-ch="dcSw" data-w="' + x.w + '" style="width:100%">' + W.sup.map(function(p){ return '<option value="' + p.id + '"' + (p.id === x.sid ? ' selected' : '') + '>' + esc(deptName(p)) + '</option>'; }).join('') + '</select></td><td>' +
+      (x.gs.length ? x.gs.map(function(g){ return '<b>กลุ่ม ' + g + '</b>: ' + (x.grps[g] || []).map(function(p){ return esc(p.name); }).join(', '); }).join('<br>') : '<span class="muted">ยังไม่กำหนดกลุ่ม</span>') + '</td></tr>'; }).join('') + '</table></div>';
+  // วันลา
+  var lvDays = function(l){ if (!l.from || !l.to) return ''; var a = new Date(l.from), b = new Date(l.to); return isNaN(a) || isNaN(b) || b < a ? '' : Math.round((b - a) / 864e5) + 1; };
+  h += '<div class="card"><div class="hx"><h2 style="margin:0">📝 วันลา <small>' + D.leave.length + ' รายการ</small></h2><button class="btn sm" data-act="dpAdd" data-v="leave">+ เพิ่มการลา</button></div>' +
+    '<table class="t" style="margin-top:8px"><tr><th>ผู้ลา</th><th style="width:110px">ประเภท</th><th style="width:140px">ตั้งแต่</th><th style="width:140px">ถึง</th><th style="width:50px">วัน</th><th>หมายเหตุ</th><th style="width:50px"></th></tr>' +
+    (D.leave.length ? D.leave.map(function(l, i){ return '<tr><td><select data-ch="dp" data-k="leave" data-i="' + i + '" data-f="pid" style="width:100%"><option value="">— เลือก —</option>' + D.people.map(function(p){ return '<option value="' + p.id + '"' + (p.id === l.pid ? ' selected' : '') + '>' + esc(deptName(p)) + '</option>'; }).join('') + '</select></td><td>' + deptCell('leave', i, 'type', l.type, 100, 'ลาป่วย/ลากิจ/พักผ่อน') + '</td><td><input type="date" data-ch="dp" data-k="leave" data-i="' + i + '" data-f="from" value="' + esc(l.from || '') + '"></td><td><input type="date" data-ch="dp" data-k="leave" data-i="' + i + '" data-f="to" value="' + esc(l.to || '') + '"></td><td class="c">' + lvDays(l) + '</td><td>' + deptCell('leave', i, 'note', l.note) + '</td><td><button class="btn sm danger" data-act="dpDel" data-v="leave" data-i="' + i + '">ลบ</button></td></tr>'; }).join('') : '<tr><td colspan="7" class="muted c">ยังไม่มีรายการลา</td></tr>') + '</table></div>';
+  // ยอดประจำวัน
+  var dk = UI.dailyDate || tIso, dv = D.daily[dk] || {}, keys = Object.keys(D.daily).sort().reverse().slice(0, 7);
+  h += '<div class="card"><h2>📊 ยอดกำลังพลประจำวัน</h2><div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="field">วันที่<input type="date" data-ch="ddDate" value="' + esc(dk) + '"></label>' +
+    ['total:ยอดทั้งหมด', 'present:อยู่ปฏิบัติงาน', 'leave:ลา', 'mission:ราชการ/ศึกษา', 'note:หมายเหตุ'].map(function(s){ var a = s.split(':'); return '<label class="field">' + a[1] + '<input type="text" data-ch="dd" data-f="' + a[0] + '" value="' + esc(dv[a[0]] == null ? '' : dv[a[0]]) + '" style="width:' + (a[0] === 'note' ? 200 : 90) + 'px"></label>'; }).join('') + '</div>' +
+    (keys.length ? '<div class="small muted" style="margin-top:8px">ล่าสุด: ' + keys.map(function(x){ var q = D.daily[x]; return esc(x) + ' (' + esc(q.present || '-') + '/' + esc(q.total || '-') + ')'; }).join(' • ') + '</div>' : '') + '</div>';
+  // ทะเบียนหนังสือ
+  h += '<div class="card"><div class="hx"><h2 style="margin:0">📚 ทะเบียนหนังสือ <small>' + D.docs.length + ' ฉบับ</small></h2><button class="btn sm" data-act="dpAdd" data-v="docs">+ เพิ่มหนังสือ</button></div>' +
+    '<table class="t" style="margin-top:8px"><tr><th style="width:110px">เลขที่</th><th style="width:140px">ลงวันที่</th><th>เรื่อง</th><th style="width:160px">ถึง/จาก</th><th style="width:110px">สถานะ</th><th style="width:50px"></th></tr>' +
+    (D.docs.length ? D.docs.map(function(d, i){ return '<tr><td>' + deptCell('docs', i, 'no', d.no) + '</td><td><input type="date" data-ch="dp" data-k="docs" data-i="' + i + '" data-f="date" value="' + esc(d.date || '') + '"></td><td>' + deptCell('docs', i, 'subject', d.subject) + '</td><td>' + deptCell('docs', i, 'to', d.to) + '</td><td>' + deptCell('docs', i, 'status', d.status, 100, 'ค้าง/เสร็จ') + '</td><td><button class="btn sm danger" data-act="dpDel" data-v="docs" data-i="' + i + '">ลบ</button></td></tr>'; }).join('') : '<tr><td colspan="6" class="muted c">ยังไม่มีทะเบียนหนังสือ</td></tr>') + '</table></div>';
+  return h;
 }
 function viewClaim(){
   claimInit();
@@ -5079,7 +5144,7 @@ function colorCard(){
   return '<div class="card"><h2>🎨 สีประจำผนวก<small>ใช้สีเดียวกันทุกหน้า — รายชื่อบัญชี ปฏิทิน สรุปเวร สมุดเบอร์ ภาพรวมงดเวร • กลุ่มที่วนกันใช้โทนสีเดียวกัน • คลิกจุดสีเพื่อเปลี่ยน</small></h2><div class="cgrid">' +
     groups.map(function(g){ return '<div class="cgrp"><div class="cgt">' + g[0] + '</div>' + g[1].map(function(c){ var l = byC[c]; if (!l) return ''; return '<label class="crow"><input type="color" data-ch="lcol" data-v="' + l.id + '" value="' + lcol(l) + '"><span class="csw" style="background:' + lcol(l) + '"></span><b>' + esc(l.annex) + '</b> ' + esc(l.short) + (l.color ? ' <button class="lk" data-act="lcolReset" data-v="' + l.id + '">คืนค่า</button>' : '') + '</label>'; }).join('') + '</div>'; }).join('') + '</div></div>';
 }
-var TABI = { home: ['🏠', '#3b4a24'], roster: ['📅', '#2f6b2a'], exempt: ['⛔', '#b3261e'], docs: ['📜', '#8a6d1f'], claim: ['💰', '#1f6f43'], pay: ['🧾', '#3f6fd0'], print: ['🖨️', '#5a5a5a'], archive: ['🗂️', '#6b4fbb'], setup: ['👥', '#24456b'], install: ['⚙️', '#7a7f86'] };
+var TABI = { dept: ['🗂️', '#8a5a1f'], home: ['🏠', '#3b4a24'], roster: ['📅', '#2f6b2a'], exempt: ['⛔', '#b3261e'], docs: ['📜', '#8a6d1f'], claim: ['💰', '#1f6f43'], pay: ['🧾', '#3f6fd0'], print: ['🖨️', '#5a5a5a'], archive: ['🗂️', '#6b4fbb'], setup: ['👥', '#24456b'], install: ['⚙️', '#7a7f86'] };
 
 /* ===================== แถบหัว: ย้อนกลับ/ทำซ้ำ ===================== */
 function hdrUndo(){
@@ -5909,6 +5974,10 @@ function garApply(lid){
   UI.gar = null; UI.garImg = null; save(); render(); toast('ใช้ตารางเวร' + l.short + ' ' + R.n + ' วันแล้ว — ใบค่าตอบแทนพร้อม');
 }
 var GAR_ACT = {
+  dpAdd: function(t){ var D = deptInit(), k = t.dataset.v, o = { id: uid('d') };
+    if (k === 'tasks') o.name = '', o.day = 1; else if (k === 'people') Object.assign(o, { rank: '', name: '', surname: '', pos: '', line: '', phone: '', clean: false, sup: false }); else if (k === 'leave') Object.assign(o, { pid: '', type: '', from: '', to: '', note: '' }); else if (k === 'docs') Object.assign(o, { no: '', date: '', subject: '', to: '', status: '' });
+    D[k].push(o); save(); render(); },
+  dpDel: function(t){ var D = deptInit(), k = t.dataset.v, i = +t.dataset.i, it = D[k][i]; if (!it) return; showConfirm('ลบรายการนี้?', function(){ D[k].splice(i, 1); if (k === 'people') delete D.clean.grp[it.id]; save(); render(); }); },
   clmPaste: function(){ var v = (document.getElementById('clmTxt') || {}).value || ''; if (!v.trim()) { toast('วางข้อความก่อน'); return; } UI.clm = { src: 'ข้อความที่วาง', rows: clmParse(v) }; render(); },
   clmCancel: function(){ UI.clm = null; render(); },
   clmApply: function(){ clmApply(); },
@@ -5930,6 +5999,14 @@ var GAR_ACT = {
   garClear: function(t){ var l = list(t.dataset.v); showConfirm('ล้างตารางเวร' + l.short + ' ของเดือนนี้?', function(){ var F = (S.fixed || {})[ym()]; if (F) { F[l.id] = {}; } save(); render(); }); }
 };
 var GAR_CH = {
+  dp: function(t){ var D = deptInit(), a = D[t.dataset.k], it = a && a[+t.dataset.i]; if (!it) return; var f = t.dataset.f; it[f] = (f === 'day') ? (+t.value || 0) : t.value.trim(); save(); render(); },
+  dpChk: function(t){ var D = deptInit(), it = D.people[+t.dataset.i]; if (!it) return; it[t.dataset.f] = t.checked; if (t.dataset.f === 'clean' && !t.checked) delete D.clean.grp[it.id]; save(); render(); },
+  dpGrp: function(t){ var D = deptInit(), it = D.people[+t.dataset.i]; if (!it) return; var v = +t.value; if (v > 0) D.clean.grp[it.id] = v; else delete D.clean.grp[it.id]; save(); render(); },
+  dtDone: function(t){ var D = deptInit(), k = ym(); D.taskDone[k] = D.taskDone[k] || {}; if (t.checked) D.taskDone[k][t.dataset.v] = Date.now(); else delete D.taskDone[k][t.dataset.v]; save(); render(); },
+  dcPer: function(t){ var D = deptInit(); D.clean.per = Math.max(1, +t.value || 1); save(); render(); },
+  dcSw: function(t){ var D = deptInit(), k = ym(); D.clean.swap[k] = D.clean.swap[k] || {}; D.clean.swap[k]['w' + t.dataset.w] = t.value; save(); render(); },
+  ddDate: function(t){ UI.dailyDate = t.value; render(); },
+  dd: function(t){ var D = deptInit(), n = new Date(), dk = UI.dailyDate || (n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate())); D.daily[dk] = D.daily[dk] || {}; D.daily[dk][t.dataset.f] = t.value.trim(); save(); render(); },
   clmFile: function(t){ clmFiles(t.files); t.value = ''; },
   clmPost: function(t){ var G = UI.clm; if (G) { G.rows[+t.dataset.v].post = t.value; render(); } },
   clmDays: function(t){ var G = UI.clm; if (!G) return; var nd = DE.dim(S.y, S.m), seen = {}, out = []; (DE.toAr(t.value).match(/\d+/g) || []).map(Number).forEach(function(d){ if (d >= 1 && d <= nd && !seen[d]) { seen[d] = 1; out.push(d); } }); G.rows[+t.dataset.v].days = out.sort(function(a, b){ return a - b; }); render(); },
