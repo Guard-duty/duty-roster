@@ -1504,7 +1504,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-1805';
+var APP_VER = '2569.11.30-1815';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -5041,7 +5041,7 @@ function parseMasterXlsx(F){
 
 window.addEventListener('beforeunload', function(e){ if (GMODE && UI.gPending) { e.preventDefault(); e.returnValue = 'ข้อมูลยังบันทึกลง Drive ไม่เสร็จ'; return e.returnValue; } });
 /* ===================== ลายเซ็นอิเล็กทรอนิกส์ ===================== */
-function sigLay(s){ return /พีรภัทร/.test((s && s.name) || '') ? { rk: 0, nm: 6.4, ps: [1.05, 5.05], dt: 13 } : { rk: 0, nm: 7.3, ps: [6.2, 6.2], dt: 12 }; }
+function sigLay(s){ return /พีรภัทร/.test((s && s.name) || '') ? { rk: 0, nm: 6.4, ps: [1.05, 5.05], dt: 10.6 } : { rk: 0, nm: 7.3, ps: [6.2, 6.2], dt: 12 }; }
 function sigNb(em){ return '\u00a0'.repeat(Math.round(em / 0.28)); }
 function sigRk(s){ var L = sigLay(s); return L.rk ? ' style="margin-left:' + (L.rk * 0.28).toFixed(2) + 'em"' : ''; }
 function esg(){ S.esign = S.esign || { img: '', on: false, h: 46, who: 'พีรภัทร' }; return S.esign; }
