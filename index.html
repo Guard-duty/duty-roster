@@ -1504,7 +1504,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-1915';
+var APP_VER = '2569.11.30-1940';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -5044,10 +5044,12 @@ window.addEventListener('beforeunload', function(e){ if (GMODE && UI.gPending) {
 function sigLay(s){ return /พีรภัทร/.test((s && s.name) || '') ? { rk: 2.6, nm: 6.4, ps: [1.1, 5.3], dt: 10.4 } : { rk: 0, nm: 7.3, ps: [6.2, 6.2], dt: 12 }; }
 function sigNb(em){ return '\u00a0'.repeat(Math.round(em / 0.28)); }
 function sigPre(pos){ var t = String((pos && pos[pos.length - 1]) || ''), i = t.indexOf(' '); return i > 0 ? t.slice(0, i + 1) : ''; }
-function sigDtHtml(s, y, m){ if (s.date != null && s.date !== '') return esc(s.date); var d = monthShort(y, m); if (!esignFor(s.name)) return esc(d); return '<span class="ink">' + esc(T(String(DE.dim(y, m))) + ' ' + d) + '</span>'; }
+function sigDtHtml(s, y, m){ if (s.date != null && s.date !== '') return esc(s.date); var d = monthShort(y, m); if (!esignFor(s.name)) return esc(d); return '<span class="ink" style="color:#0b2a8a">' + esc(T(String(DE.dim(y, m)))) + '</span> ' + esc(d); }
 function sigRk(s){ return ''; }
 function esg(){ S.esign = S.esign || { img: '', on: false, h: 46, who: 'พีรภัทร' }; return S.esign; }
-function esignFor(name){ var E = S.esign; return E && E.img && E.on && name && DE.norm(name).indexOf(DE.norm(E.who || '')) >= 0 ? E : null; }
+var LIVE_ES = null;
+function esignFor(name){ var E = (S.esign && S.esign.img && S.esign.on) ? S.esign : LIVE_ES; if (!(E && E.img && E.on && name)) return null; var nn = DE.norm(name), sg0 = S.signers && S.signers[0]; return (nn.indexOf(DE.norm(E.who || '')) >= 0 || (sg0 && sg0.name && DE.norm(sg0.name) === nn)) ? E : null; }
+function esLiveKeep(){ try { if (S && S.esign) LIVE_ES = S.esign; } catch (e) {} }
 function esignImg(E){ return '<img class="esig" src="' + E.img + '" style="height:' + (E.h || 46) + 'px" alt="">'; }
 function esignCard(){
   var E = esg(), sg = S.signers[0] || {};
@@ -8084,6 +8086,7 @@ if (!window.__cdrag) { window.__cdrag = 1; (function(){ var dg = null;
   document.addEventListener('pointerup', function(){ if (!dg) return; var m = dg.mv; dg = null; stagRe(); });
 })(); }
 function stagRe(){ setTimeout(function(){ var b = document.querySelector('.modal .box'), st = b ? b.scrollTop : 0; stagDlg(); var b2 = document.querySelector('.modal .box'); if (b2) b2.scrollTop = st; }, 0); }
+var _renderEs = render; render = function(){ esLiveKeep(); return _renderEs.apply(this, arguments); };
 var STAG_ACT = {
   ordAuto: function(){ var o = ordInfo(); o.date = ''; delete o.iso; save(); render(); toast('ใช้วันสิ้นเดือนอัตโนมัติ'); },
   revReset: function(){ showConfirm('ตั้งตารางทุกผนวกของเดือนนี้ให้เป็น "ยังไม่มีการแก้ไข"? (บรรทัด แก้ไขครั้งที่ จะหายไป จนกว่าจะมีการแก้ไขครั้งถัดไป)', function(){ try { S.revision = ''; compute(); revBaseSet(); } catch (e) {} save(); render(); toast('ตั้งเป็นยังไม่มีการแก้ไขแล้ว'); }); },
