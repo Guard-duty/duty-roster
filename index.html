@@ -159,6 +159,7 @@ table.t tr.dim td{opacity:.5}
 .annex .sig{min-width:250px}
 .annex .sig .h{margin-bottom:0}
 .annex .sig .ln{text-align:center}
+.ln.nm,.ln.ps,.ln.dt{text-align:left!important;white-space:nowrap}.ln.nm{padding-left:8.1em}.ln.ps{padding-left:6.4em}.ln.dt{padding-left:13.3em}
 .annex.editing [contenteditable]{outline:1px dashed #b9c7a0;outline-offset:-1px;cursor:text}
 .annex.editing [contenteditable]:focus{outline:2px solid #6b8cc7;background:#f3f7ff}
 .paper .annex [data-edited]{background:#fff6c9}
@@ -1502,7 +1503,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-1850';
+var APP_VER = '2569.11.30-1910';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -2384,9 +2385,9 @@ function sigHtml(dtYM){
     var dt = s.date != null && s.date !== '' ? s.date : monthShort(dtYM[0], dtYM[1]);
     return '<div class="sig">' + (s.head ? '<div class="h">' + esc(s.head) + '</div>' : '') +
       '<div class="ln' + (esignFor(s.name) ? ' esl' : '') + '" style="margin-top:0;text-align:left">' + (s.head ? '<span style="visibility:hidden">' + esc(s.head) + '</span>' : '') + esc(s.rank || '') + (esignFor(s.name) ? esignImg(esignFor(s.name)) : '') + '</div>' +
-      '<div class="ln">(' + (s.name ? esc(s.name) : ' '.repeat(40)) + ')</div>' +
-      pos.map(function(x){ return '<div class="ln">' + esc(x) + '</div>'; }).join('') +
-      '<div class="ln">' + esc(dt) + '</div></div>';
+      '<div class="ln nm">(' + (s.name ? esc(s.name) : ' '.repeat(40)) + ')</div>' +
+      pos.map(function(x){ return '<div class="ln ps">' + esc(x) + '</div>'; }).join('') +
+      '<div class="ln dt">' + esc(dt) + '</div></div>';
   }).join('') + '</div>';
 }
 
@@ -7613,8 +7614,8 @@ function dSigHtml(){
   var dt = s.date ? s.date : ' '.repeat(8) + monthShort(S.y, S.m);
   return '<div class="dsigs"><div class="dsig">' + (s.head ? '<div class="h">' + esc(s.head) + '</div>' : '') +
     '<div class="ln" style="text-align:left">' + (s.head ? '<span style="visibility:hidden">' + esc(s.head) + '</span>' : '') + esc(s.rank || '') + (es ? esignImg(es) : '') + '</div>' +
-    '<div class="ln">(' + (s.name ? esc(s.name) : ' '.repeat(40)) + ')</div>' + pos.map(function(x){ return '<div class="ln">' + esc(x) + '</div>'; }).join('') +
-    '<div class="ln">' + esc(dt) + '</div></div></div>';
+    '<div class="ln nm">(' + (s.name ? esc(s.name) : ' '.repeat(40)) + ')</div>' + pos.map(function(x){ return '<div class="ln ps">' + esc(x) + '</div>'; }).join('') +
+    '<div class="ln dt">' + esc(dt) + '</div></div></div>';
 }
 function dSigText(){ var s = dSigner(); if (!s.name) return ''; return '\n\n' + (s.head || 'ตรวจถูกต้อง') + '\n' + (s.rank ? s.rank + ' ' : '') + s.name + '\n' + String(s.position || '').split('\n').filter(Boolean).join('\n'); }
 function dDocTitle(k, id){
