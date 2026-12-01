@@ -1505,7 +1505,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.12.01-1020';
+var APP_VER = '2569.12.01-1040';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -1793,6 +1793,14 @@ function migrate(){
       Object.keys(S.pageEdits || {}).forEach(function(mk){ if (mk === MK && S.pageEdits[mk]) delete S.pageEdits[mk]['a:' + l.id]; });
     });
     S.supRep = { rows: rep, seen: false, title: '📄 สรุปจัดบัญชีเวร ธ.ค. ๖๙ (ตามไฟล์ PDF + งดสนับสนุน + ย้ายผนวก ข.)', cols: ['รายการ', 'ผนวก', 'สิ่งที่ทำ'] }; } } catch (e) { window.__E31 = String(e); S.supRep = { rows: [['เกิดข้อผิดพลาด', String(e), 'แจ้งผู้พัฒนา']], seen: false, title: '⚠️ ปรับไม่สำเร็จ', cols: ['', '', ''] }; }
+  try { if (!S.pdf3103) { S.pdf3103 = 1;
+    var MK3 = '2026-12', F3 = (S.fixed || {})[MK3]; S.fixedAuto = S.fixedAuto || {}; S.fixedAuto[MK3] = S.fixedAuto[MK3] || {};
+    if (F3) (S.lists || []).forEach(function(l){
+      var letter = String(l.annex || '').replace(/[\s.]/g, '').replace('ผนวก', ''), F = F3[l.id]; if (!F || letter === 'จ' || !(l.people || []).length) return;
+      var ks = l.people.map(function(p){ return DE.personKey(p); }), an = F[1] && ks.indexOf(F[1]) >= 0 ? F[1] : null, sg = '';
+      if (letter !== 'ก') { try { sg = fxSig(l, effEx()); } catch (e) { sg = ''; } }
+      S.fixedAuto[MK3][l.id] = { anchor: an, idx: an ? ks.indexOf(an) : 0, sig: sg };
+    }); } } catch (e) {}
   try { if (!S.lk2130) { S.lk2130 = 1; var lkE = S.lists.find(function(l){ return l.short === 'ตะวันออก'; }), lkA = S.lists.find(function(l){ return l.short === 'นายยาม'; }), lkB = S.lists.find(function(l){ return l.short === 'ผช.นายาม' || l.short === 'ผช.นายยาม'; });
     if (lkE && lkA && lkB && !lkE.link) { lkE.link = { src: [lkA.id, lkB.id], ym: '2026-11', from: 8, to: 30 }; lkE.footer = String(lkE.footer || '').replace(/ในระหว่างวันที่ ๑๘ - ๓๐ ก\.ย\. ๖๙\s*อีก ๑ จุด/, 'ในระหว่างวันที่ ๘ - ๓๐ พ.ย. ๖๙ อีก ๑ จุด'); } } } catch (e) {}
   S.edits = S.edits || {};
@@ -1960,8 +1968,30 @@ function linkCard(l){
     '<label>ตั้งแต่วันที่ <input type="number" min="1" max="' + nd + '" style="width:64px" data-ch="lkFrom" data-l="' + l.id + '" value="' + (lk.from || 1) + '"></label>' +
     '<label>ถึงวันที่ <input type="number" min="1" max="' + nd + '" style="width:64px" data-ch="lkTo" data-l="' + l.id + '" value="' + (lk.to || nd) + '"></label></div></details>';
 }
+function fxSig(l, EX){
+  var ks = l.people.map(function(p){ return DE.personKey(p); });
+  var rel = (EX || []).filter(function(e){ return ks.indexOf(e.key) >= 0 && (!e.listId || e.listId === l.id); });
+  return JSON.stringify([ks, rel.map(function(e){ return [e.key, e.from, e.to || '', e.listId || '']; })]);
+}
+function fxAutoRun(EX){
+  var k = ym(), A = (S.fixedAuto || {})[k]; if (!A || !S.fixed || !S.fixed[k]) return;
+  var nd = DE.dim(S.y, S.m);
+  S.lists.forEach(function(l){
+    var a = A[l.id]; if (!a || !S.fixed[k][l.id] || !l.people.length) return;
+    var sig = fxSig(l, EX); if (a.sig === sig) return;
+    var ks = l.people.map(function(p){ return DE.personKey(p); }), n = ks.length, ai = ks.indexOf(a.anchor), cur = (ai >= 0 ? ai : Math.min(a.idx || 0, n - 1)) - 1, F = {}, last = -1;
+    var rel = EX.filter(function(e){ return ks.indexOf(e.key) >= 0 && (!e.listId || e.listId === l.id); });
+    for (var d = 1; d <= nd; d++) {
+      var iso = DE.iso(S.y, S.m, d), j = -1;
+      for (var q = 1; q <= n; q++) { var t = (((cur + q) % n) + n) % n; var bad = rel.some(function(e){ return e.key === ks[t] && e.from <= iso && (!e.to || iso <= e.to); }); if (!bad) { j = t; break; } }
+      if (j < 0) continue; F[d] = ks[j]; cur = j; last = j;
+    }
+    S.fixed[k][l.id] = F; a.sig = sig; if (F[1]) { a.anchor = F[1]; a.idx = ks.indexOf(F[1]); } if (last >= 0) l.startIdx = (last + 1) % n;
+  });
+}
 function compute(){
   var k = ym(), hol = holidays(), out = {}, byDayKey = {}, EX = effEx();
+  try { fxAutoRun(EX); } catch (e) {}
   var toks = S.tokens.filter(function(t){ return t.ym === k; });
   try { linkApply(); } catch (e) {}
   var doList = function(l){
@@ -4545,7 +4575,7 @@ function parseOrderSmart(txt, AP){
 }
 
 /* ===================== บันทึกการแก้ไข + สำเนาก่อน/หลังแก้ ===================== */
-var LOGSKIP = { pdf3102: 1, pdf3101: 1, sp2572: 1, sp2571: 1, sp2570: 1, lay3032: 1, pb3031: 1, cl3030: 1, ex3026: 1, ex3025: 1, dp3024: 1, ps3023: 1, ex3022: 1, ex3021: 1, sg3023: 1, sg3022: 1, sg3021: 1, es3020: 1, es3019: 1, es3018: 1, pp3017: 1, pp3016: 1, kt3015: 1, kt3014: 1, pg3014: 1, pg3013: 1, sg3012: 1, sg3011: 1, pc3017: 1, ex3016: 1, ex3015: 1, ex3012: 1, ex3011: 1, mv3011: 1, moves: 1, mt2910: 1, revBase: 1, revPend: 1, fxm1: 1, rankSyncLog: 1, rotPending: 1, masterLog: 1, esign: 1, master: 1, edge: 1, dayHelp: 1, phones: 1, archive: 1, drive: 1, history: 1, changelog: 1, v: 1, y: 1, m: 1, lists: 1, exemptions: 1, tokens: 1, passOK: 1, overrides: 1, edits: 1, pageEdits: 1 };
+var LOGSKIP = { pdf3103: 1, pdf3102: 1, pdf3101: 1, sp2572: 1, sp2571: 1, sp2570: 1, lay3032: 1, pb3031: 1, cl3030: 1, ex3026: 1, ex3025: 1, dp3024: 1, ps3023: 1, ex3022: 1, ex3021: 1, sg3023: 1, sg3022: 1, sg3021: 1, es3020: 1, es3019: 1, es3018: 1, pp3017: 1, pp3016: 1, kt3015: 1, kt3014: 1, pg3014: 1, pg3013: 1, sg3012: 1, sg3011: 1, pc3017: 1, ex3016: 1, ex3015: 1, ex3012: 1, ex3011: 1, mv3011: 1, moves: 1, mt2910: 1, revBase: 1, revPend: 1, fxm1: 1, rankSyncLog: 1, rotPending: 1, masterLog: 1, esign: 1, master: 1, edge: 1, dayHelp: 1, phones: 1, archive: 1, drive: 1, history: 1, changelog: 1, v: 1, y: 1, m: 1, lists: 1, exemptions: 1, tokens: 1, passOK: 1, overrides: 1, edits: 1, pageEdits: 1 };
 var LOGNAME = { subs: 'ผู้เข้าเวรแทนในสรุปเวรประจำวัน', ownerLock: 'สิทธิ์ผู้ใช้ทั่วไป (ล็อกระบบ)', ownerHash: 'รหัสแก้ไขเจ้าของระบบ', fixed: 'ตารางล็อกตามไฟล์ที่ยื่น', msg: 'รูปแบบข้อความสรุปเวร', docs: 'ข้อมูลหนังสือ/คำสั่ง', signers: 'ผู้ลงนาม', claim: 'ชุดเบิกค่าเผชิญเหตุ', ord: 'เลขที่/วันที่คำสั่ง', rules: 'กฎการจัดเวร', holidays: 'วันหยุด', rotGroup: 'กลุ่มวนสถานที่', unit: 'ชื่อหน่วย', revision: 'ข้อความแก้ไขครั้งที่', tasks: 'รายการงานที่ต้องทำ', orderNo: 'เลขที่คำสั่ง', orderDate: 'วันที่คำสั่ง', east: 'หนังสือประตูตะวันออก', royal: 'บันทึกเวร นรอ.' };
 function plx(p){ return p ? (p.rank ? p.rank + ' ' : '') + p.name + ' ' + p.surname : '-'; }
 function dmy(iso){ if (!iso) return 'ไม่มีกำหนด'; var a = iso.split('-'); return (+a[2]) + ' ' + DE.MONTHS_S[+a[1] - 1] + ' ' + String(+a[0] + 543).slice(2); }
