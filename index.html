@@ -1504,7 +1504,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.11.30-2740';
+var APP_VER = '2569.12.01-0910';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -1721,6 +1721,33 @@ function migrate(){
     try { esRegenSigs(); } catch (e2) {}
     S.revPend = ym(); } } catch (e) {}
   try { if (!S.lay3032) { S.lay3032 = 1; try { esRegenSigs(); } catch (e2) {} S.revPend = ym(); } } catch (e) {}
+  try { if (!S.sp2570) { S.sp2570 = 1; S.supPre = JSON.parse(JSON.stringify({ l: S.lists || [], e: S.exemptions || [], p: S.pageEdits || {} }));
+    var SUP = [['รณรงค์', 'ไชยวิถี', ''], ['สุภาพ', 'คุขุนทด', ''], ['วุฒิภัทร', 'เลขยันต์', 'หน.ชุดครูฯ'], ['บุญช่วย', 'บันภาเอก', 'หน.ชุดครูฝึกที่ ๒'], ['นครินทร์', 'ทับทิมทอง', 'หน.ชุดครูฝึกที่ ๑'], ['ศาสตรา', 'ศิลากฤตินันท์', 'ครูฝึก']],
+      MVP = [['จอมใจ', 'พันธ์แก้ว'], ['นิรันดร์ฤทธิ์', 'เฉลิมภัทรนันท์']], rows = [], tl = {};
+    var same = function(p, nm, sn){ var a = DE.norm(p.name), b = DE.norm(nm); return DE.norm(p.surname) === DE.norm(sn) && (a === b || a.slice(0, 3) === b.slice(0, 3)); };
+    var seek = function(nm, sn){ var o = []; (S.lists || []).forEach(function(l){ (l.people || []).forEach(function(p, i){ if (same(p, nm, sn)) o.push({ l: l, p: p, i: i }); }); }); return o; };
+    var dept = function(nm, sn){ return ((S.dept && S.dept.people) || []).filter(function(p){ return same(p, nm, sn); }); };
+    SUP.forEach(function(x){
+      var f = seek(x[0], x[1]), dp = dept(x[0], x[1]), pp = f.length ? f[0].p : (dp[0] || null), where = f.map(function(r){ return r.l.annex; });
+      if (dp.length) where.push('เวรทำความสะอาด ผธก.');
+      if (!pp) { rows.push([x[0] + ' ' + x[1], 'ไม่พบในบัญชีเวร', 'ไม่ต้องงดเวร']); return; }
+      var rs = 'สนับสนุน รร.ทพ.ทบ. ประจำปีงบประมาณ ๒๕๗๐' + (x[2] ? ' (' + x[2] + ')' : '');
+      if (!(S.exemptions || []).some(function(e){ return e.key === DE.personKey(pp) && e.reason === rs; })) (S.exemptions = S.exemptions || []).push({ id: uid('e'), key: DE.personKey(pp), label: pLabel(pp), from: '2026-12-01', to: '2027-09-30', reason: rs });
+      rows.push([pLabel(pp), where.join(' + '), 'งดเวร ๑ ธ.ค. ๖๙ – ๓๐ ก.ย. ๗๐']);
+    });
+    var lB = (S.lists || []).find(function(l){ return l.annex === 'ผนวก ข.'; });
+    MVP.forEach(function(x){
+      var f = seek(x[0], x[1]), was = f.map(function(r){ return r.l.annex; });
+      if (!lB) { rows.push([x[0] + ' ' + x[1], was.join(' + ') || 'ไม่พบ', 'ไม่พบ ผนวก ข. — ไม่ได้ย้าย']); return; }
+      var base = f.length ? JSON.parse(JSON.stringify(f[0].p)) : { name: x[0], surname: x[1] };
+      f.forEach(function(r){ if (r.l === lB) return; r.l.people.splice(r.l.people.indexOf(r.p), 1); if (r.i < (r.l.startIdx || 0)) r.l.startIdx = Math.max(0, (r.l.startIdx || 0) - 1); tl[r.l.id] = 1; });
+      var inB = lB.people.find(function(p){ return same(p, x[0], x[1]); });
+      if (inB) inB.rank = 'พ.ต.'; else { base.rank = 'พ.ต.'; lB.people.push(base); }
+      tl[lB.id] = 1; dept(x[0], x[1]).forEach(function(p){ p.rank = 'พ.ต.'; });
+      rows.push([('พ.ต. ' + x[0] + ' ' + x[1]), (was.join(' + ') || 'ไม่พบในบัญชีเดิม (เพิ่มใหม่)'), 'ย้ายเข้า ผนวก ข. ปรับยศเป็น พ.ต.']);
+    });
+    Object.keys(tl).forEach(function(id){ Object.keys(S.pageEdits || {}).forEach(function(mk){ if (S.pageEdits[mk]) delete S.pageEdits[mk]['a:' + id]; }); });
+    S.supRep = { rows: rows, seen: false }; } } catch (e) {}
   try { if (!S.lk2130) { S.lk2130 = 1; var lkE = S.lists.find(function(l){ return l.short === 'ตะวันออก'; }), lkA = S.lists.find(function(l){ return l.short === 'นายยาม'; }), lkB = S.lists.find(function(l){ return l.short === 'ผช.นายาม' || l.short === 'ผช.นายยาม'; });
     if (lkE && lkA && lkB && !lkE.link) { lkE.link = { src: [lkA.id, lkB.id], ym: '2026-11', from: 8, to: 30 }; lkE.footer = String(lkE.footer || '').replace(/ในระหว่างวันที่ ๑๘ - ๓๐ ก\.ย\. ๖๙\s*อีก ๑ จุด/, 'ในระหว่างวันที่ ๘ - ๓๐ พ.ย. ๖๙ อีก ๑ จุด'); } } } catch (e) {}
   S.edits = S.edits || {};
@@ -3764,7 +3791,17 @@ function listHash(l){
   return hashStr(JSON.stringify([l.people.map(function(p){ return p.id + p.rank + p.name + p.surname; }), r.grid, Object.keys(r.remarks).map(function(i){ return r.remarks[i].map(function(x){ return x.text || (x.ex && x.ex.reason + x.ex.from + x.ex.to); }); }), (pageEd()['a:' + l.id] || '')]));
 }
 function listHashes(){ var o = {}; S.lists.forEach(function(l){ o[l.id] = listHash(l); }); return o; }
+function supBaseFix(){
+  var Q = S.supPre; if (!Q || ym() !== '2026-12') return;
+  delete S.supPre;
+  var cur = { l: S.lists, e: S.exemptions, p: S.pageEdits };
+  try { S.lists = Q.l; S.exemptions = Q.e; S.pageEdits = Q.p; compute(); revBaseSet(); } catch (e) {}
+  S.lists = cur.l; S.exemptions = cur.e; S.pageEdits = cur.p;
+  try { compute(); } catch (e) {}
+  save();
+}
 function revInfo(l){
+  if (S.supPre) supBaseFix();
   if (S.revPend === ym()) { delete S.revPend; try { revBaseSet(); } catch (e) {} }
   var rb = (S.revBase || {})[ym()], rbh = rb && rb.h && rb.h[l.id];
   var vs = (S.archive || []).filter(function(a){ return a.ym === ym() && a.sum && a.sum.lh && a.sum.lh[l.id] && (!rb || a.ts >= rb.at); });
@@ -4434,7 +4471,7 @@ function parseOrderSmart(txt, AP){
 }
 
 /* ===================== บันทึกการแก้ไข + สำเนาก่อน/หลังแก้ ===================== */
-var LOGSKIP = { lay3032: 1, pb3031: 1, cl3030: 1, ex3026: 1, ex3025: 1, dp3024: 1, ps3023: 1, ex3022: 1, ex3021: 1, sg3023: 1, sg3022: 1, sg3021: 1, es3020: 1, es3019: 1, es3018: 1, pp3017: 1, pp3016: 1, kt3015: 1, kt3014: 1, pg3014: 1, pg3013: 1, sg3012: 1, sg3011: 1, pc3017: 1, ex3016: 1, ex3015: 1, ex3012: 1, ex3011: 1, mv3011: 1, moves: 1, mt2910: 1, revBase: 1, revPend: 1, fxm1: 1, rankSyncLog: 1, rotPending: 1, masterLog: 1, esign: 1, master: 1, edge: 1, dayHelp: 1, phones: 1, archive: 1, drive: 1, history: 1, changelog: 1, v: 1, y: 1, m: 1, lists: 1, exemptions: 1, tokens: 1, passOK: 1, overrides: 1, edits: 1, pageEdits: 1 };
+var LOGSKIP = { sp2570: 1, lay3032: 1, pb3031: 1, cl3030: 1, ex3026: 1, ex3025: 1, dp3024: 1, ps3023: 1, ex3022: 1, ex3021: 1, sg3023: 1, sg3022: 1, sg3021: 1, es3020: 1, es3019: 1, es3018: 1, pp3017: 1, pp3016: 1, kt3015: 1, kt3014: 1, pg3014: 1, pg3013: 1, sg3012: 1, sg3011: 1, pc3017: 1, ex3016: 1, ex3015: 1, ex3012: 1, ex3011: 1, mv3011: 1, moves: 1, mt2910: 1, revBase: 1, revPend: 1, fxm1: 1, rankSyncLog: 1, rotPending: 1, masterLog: 1, esign: 1, master: 1, edge: 1, dayHelp: 1, phones: 1, archive: 1, drive: 1, history: 1, changelog: 1, v: 1, y: 1, m: 1, lists: 1, exemptions: 1, tokens: 1, passOK: 1, overrides: 1, edits: 1, pageEdits: 1 };
 var LOGNAME = { subs: 'ผู้เข้าเวรแทนในสรุปเวรประจำวัน', ownerLock: 'สิทธิ์ผู้ใช้ทั่วไป (ล็อกระบบ)', ownerHash: 'รหัสแก้ไขเจ้าของระบบ', fixed: 'ตารางล็อกตามไฟล์ที่ยื่น', msg: 'รูปแบบข้อความสรุปเวร', docs: 'ข้อมูลหนังสือ/คำสั่ง', signers: 'ผู้ลงนาม', claim: 'ชุดเบิกค่าเผชิญเหตุ', ord: 'เลขที่/วันที่คำสั่ง', rules: 'กฎการจัดเวร', holidays: 'วันหยุด', rotGroup: 'กลุ่มวนสถานที่', unit: 'ชื่อหน่วย', revision: 'ข้อความแก้ไขครั้งที่', tasks: 'รายการงานที่ต้องทำ', orderNo: 'เลขที่คำสั่ง', orderDate: 'วันที่คำสั่ง', east: 'หนังสือประตูตะวันออก', royal: 'บันทึกเวร นรอ.' };
 function plx(p){ return p ? (p.rank ? p.rank + ' ' : '') + p.name + ' ' + p.surname : '-'; }
 function dmy(iso){ if (!iso) return 'ไม่มีกำหนด'; var a = iso.split('-'); return (+a[2]) + ' ' + DE.MONTHS_S[+a[1] - 1] + ' ' + String(+a[0] + 543).slice(2); }
@@ -8891,6 +8928,12 @@ var ES5_ACT = {
   sgSeedRestore: function(){ if (!SIG_SEED) return; showConfirm('กู้ลายเซ็นของเบญจพร/พีรภัทร กลับเป็นต้นแบบที่ฝังในโปรแกรม?  (ระบบจะสำรองชุดปัจจุบันไว้ก่อน)', function(){ sgBackup('ก่อนกู้ต้นแบบ', true); sgApply(JSON.parse(JSON.stringify(SIG_SEED))); toast('กู้ต้นแบบแล้ว'); }); }
 };
 CH.sgImport = function(t){ var f = t.files[0]; t.value = ''; if (!f) return; var rd = new FileReader(); rd.onload = function(){ try { var o = JSON.parse(rd.result); if (!o || o.kind !== 'sigbak' || !o.data || !o.data.signers) throw 0; showConfirm('นำเข้าลายเซ็นจากไฟล์สำรอง?  (ระบบจะสำรองชุดปัจจุบันไว้ก่อน)', function(){ sgBackup('ก่อนนำเข้าไฟล์', true); sgApply(o.data); toast('นำเข้าลายเซ็นแล้ว'); }); } catch (e) { toast('ไฟล์นี้ไม่ใช่ไฟล์สำรองลายเซ็น'); } }; rd.readAsText(f); };
+function supRepShow(){
+  var R = S.supRep; if (!R || R.seen) return; R.seen = true; save();
+  setTimeout(function(){ modal('<h2 class="ezmt" style="color:var(--olive)">📋 สรุปการจัดกำลังพลสนับสนุน รร.ทพ.ทบ. ๒๕๗๐</h2><div class="small muted" style="margin-bottom:6px">ระบบตรวจว่าแต่ละคนอยู่เวรส่วนไหน แล้วจัดให้แล้ว (แก้/ลบได้ที่แท็บ งดเวร)</div><div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="background:#efe7c6"><th style="border:1px solid #cdbf8a;padding:4px 8px;text-align:left">ชื่อ</th><th style="border:1px solid #cdbf8a;padding:4px 8px;text-align:left">เข้าเวรส่วน</th><th style="border:1px solid #cdbf8a;padding:4px 8px;text-align:left">ที่ทำให้</th></tr>' +
+    R.rows.map(function(r){ return '<tr>' + r.map(function(c){ return '<td style="border:1px solid #e0d9bd;padding:4px 8px">' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div><div class="ezmb"><button class="btn pri" data-act="closeModal">รับทราบ</button></div>', 720); }, 500);
+}
+var _renderSp = render; render = function(){ var r = _renderSp.apply(this, arguments); try { if (S.supRep && !S.supRep.seen) supRepShow(); } catch (e) {} return r; };
 CH.clLogo = function(t){ var f = t.files[0]; t.value = ''; if (!f) return; var rd = new FileReader(); rd.onload = function(){ var im = new Image(); im.onload = function(){ var k = Math.min(1, 400 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); S.imgLogo = cv.toDataURL('image/png'); S.imgLogoOn = true; save(); render(); toast('เพิ่มโลโก้แล้ว — จะแสดงในรูปตารางใหญ่'); }; im.onerror = function(){ toast('อ่านรูปไม่ได้'); }; im.src = rd.result; }; rd.readAsDataURL(f); };
 Object.assign(ACT, STO_ACT, OWN_ACT, SUB_ACT, ANN_ACT, ES_ACT, ES_SWAP, ES2_ACT, ES3_ACT, ES4_ACT, ES5_ACT, BAL_ACT, AI_ACT, GAR_ACT, ROT_ACT, ST_ACT, PWA_ACT, UPD_ACT, CHAT_ACT, AG_ACT, EX2_ACT, BOT_ACT, UNIT_ACT, HEALTH_ACT, LAY_ACT, DEPT_ACT, STAG_ACT, DADM_ACT, PAPER_ACT); Object.assign(CH, STO_CH, OWN_CH, SUB_CH, ANN_CH, GAR_CH, PWA_CH, UPD_CH, CHAT_CH, EX2_CH, DEPT_CH, STAG_CH, DADM_CH, PAPER_CH);
 
