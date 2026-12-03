@@ -1505,7 +1505,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.12.01-1110';
+var APP_VER = '2569.12.04-0630';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -3380,11 +3380,11 @@ function memoHead(v, subject, opts){
   opts = opts || {};
   return '<div class="ohead"><img class="krut" src="' + KRUT + '" alt=""><div class="mtitle">บันทึกข้อความ</div></div>' +
     '<div class="mf"><b>ส่วนราชการ</b><span class="dot">' + esc(opts.dept || 'ผธก.รร.สพศ.ศสพ. (โทร. ๓๓๗๑๓)') + '</span></div>' +
-    '<div class="mf"><b>ที่</b><span class="dot" style="flex:1.1">กห ๐๔๘๕.๓/</span><b>วันที่</b><span class="dot">' + ' '.repeat(14) + esc(v.MEMO_M) + '</span></div>' +
+    '<div class="mf" style="gap:0"><div class="mfh" style="display:flex;gap:6px;align-items:flex-end;flex:0 0 50%;box-sizing:border-box;padding-right:6px"><b>ที่</b><span class="dot">กห ๐๔๘๕.๓/</span></div><div class="mfh" style="display:flex;gap:6px;align-items:flex-end;flex:1;min-width:0"><b>วันที่</b><span class="dot">' + ' '.repeat(14) + esc(v.MEMO_M) + '</span></div></div>' +
     '<div class="mf top"><b>เรื่อง</b><span class="dot">' + esc(subject.replace(/^เรื่อง\s*/, '')) + '</span></div>' +
     '<p class="op l0n" style="margin-top:8px">เรียน&nbsp;&nbsp;ผบ.รร.สพศ.ศสพ.</p>';
 }
-function memoSign(v){ return '<div class="osig"><div style="margin-top:46px">' + esc(v.HEAD_RANK) + '</div><div>(' + esc(v.HEAD_NAME) + ')</div><div>' + esc(v.HEAD_POS) + '</div></div>'; }
+function memoSign(v, al){ return '<div class="osig"><div style="margin-top:46px' + (al ? ';text-align:left;padding-left:13%' : '') + '">' + esc(v.HEAD_RANK) + '</div><div>(' + esc(v.HEAD_NAME) + ')</div><div>' + esc(v.HEAD_POS) + '</div></div>'; }
 function docFoot(){ S.docs.foot = S.docs.foot || [{ who: 'ร.ท.', act: 'ร่าง', day: '' }, { who: 'ส.อ. สมชาย', act: 'พิมพ์/ทาน', day: '' }, { who: 'พ.ท.', act: 'ตรวจ', day: '' }, { who: 'พ.อ.', act: 'ตรวจ', day: '' }]; return S.docs.foot; }
 /* A4 pagination for official documents (เหมือน Word: เลขหน้า -๒- ด้านบน) */
 var PX_MM = null;
@@ -3423,7 +3423,7 @@ function orderDocPages(withAnnex, variant){
   variant = variant || 'both';
   var c = S.docs.cmd, v = docVals(); v.CMD_RANK = c.rank; v.CMD_NAME = c.name; v.CMD_POS1 = c.pos1; v.CMD_POS2 = c.pos2;
   var O = DOCTXT.order, out = [];
-  var memo = paginate([memoHead(v, fillT(O.subject, v))].concat(O.memo.map(function(t){ return para(fillT(t, v)); })).concat([memoSign(v)]));
+  var memo = paginate([memoHead(v, fillT(O.subject, v))].concat(O.memo.map(function(t){ return para(fillT(t, v)); })).concat([memoSign(v, true)]));
   memo.forEach(function(h, i){ out.push(pg('o:memo:' + i, h, 'บันทึกขออนุมัติ (ถึง ผบ.)' + (memo.length > 1 ? ' หน้า ' + (i + 1) : ''), false, true)); });
   [['real', 'คำสั่ง ฉบับจริง (ให้ รอง ผบ. ลงนาม)'], ['copy', 'คำสั่ง สำเนาคู่ฉบับ (มีบรรทัดร่าง/ตรวจ)']].forEach(function(x){
     if (variant !== 'both' && variant !== x[0]) return;
