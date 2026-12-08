@@ -1507,7 +1507,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.12.09-0130';
+var APP_VER = '2569.12.09-0145';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -2681,6 +2681,7 @@ function annexModel(l){
     if (W2 > need + 1) rows.forEach(function(x){ if (Object.keys(x.ed).length || x.cells.length <= need) return; var f2 = x.cells.filter(filled); while (f2.length < need && x.cells.length) f2.unshift(null); x.cells = f2.slice(-Math.max(need, f2.filter(filled).length)); });
   })();
   var cols = Math.max(1, Math.max.apply(null, rows.map(function(x){ return x.cells.length; }).concat([0])));
+  rows.forEach(function(x){ for (var c = 0; c < cols; c++) { if (x.ed && x.ed[c]) continue; var v = x.cells[c]; if (v == null || v === '') x.cells[c] = '-'; } });
   var orderYear = T(be(prevYM(S.y, S.m)[0]));
   var M0 = { rows: rows, cols: cols,
     l1: l.annex,
