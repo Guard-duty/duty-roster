@@ -1507,7 +1507,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.12.09-0215';
+var APP_VER = '2569.12.09-0230';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -2464,6 +2464,7 @@ function viewRoster(){
   h += '</div><div class="legend"><span><i style="background:var(--sat)"></i>วันเสาร์</span><span><i style="background:var(--sun)"></i>วันอาทิตย์</span><span><i style="background:var(--hol)"></i>วันหยุดราชการ</span><span><i style="box-shadow:inset 0 0 0 2px #6b8cc7"></i>สลับเวรด้วยมือ</span><span>⚠️ เข้าเวรซ้อนบัญชีอื่น</span></div></div>';
   // preview
   if (S.rotPending === ym() && rotGroupOf(l.id) >= 0) h += '<div class="notice" style="margin-top:10px;background:#fff1cc;border-color:#f0c75e">🔄 <b>เดือนนี้ยังไม่ได้วนรายชื่อผนวก ' + esc(rotPath()) + '</b> — รายชื่อยังเป็นชุดเดิมของเดือนก่อน <button class="btn sm pri" data-act="rotFix">วนรายชื่อให้ถูกต้องตอนนี้</button> <button class="btn sm" data-act="rotSkip">ไม่ต้องวน</button></div>';
+  if (ym() === '2026-12') h += '<div class="notice" style="margin-top:10px;background:#eef6e3;border-color:#9bbf6b">📌 <b>เวร ธ.ค. ๖๙ ตามฉบับล่าสุด (วันที่ ๙ ธ.ค.)</b> — วันที่ ๑–๑๔ ตรงตามฐาน ๓ ธ.ค. และเปลี่ยนตั้งแต่ ๑๕ (งดเวรครูฝึก ๑๑ นาย, ผนวก ด, ผนวก ก. เพิ่ม พ.อ.น้ำมนต์) ถ้าวันเข้าเวรหรือรายชื่อเพี้ยนไป กดปุ่มนี้เพื่อตั้งใหม่ให้ตรงฉบับนี้ <button class="btn sm pri" data-act="applyDec69">ใช้วันเข้าเวร ธ.ค. ๖๙ ตามฉบับนี้</button></div>';
   if (!l.external && fixedFor(l, ym())) h += '<div class="notice" style="margin-top:10px">📄 <b>เดือนนี้ใช้ตารางเวรตามไฟล์ที่ยื่น (ล็อกไว้)</b> — เมื่อกด "เดือนถัดไป" ระบบจะเริ่มต่อจากคนถัดจากผู้เข้าเวรวันสุดท้าย และวนผนวก ง → ซ → ด ให้อัตโนมัติ <button class="btn sm" data-act="unfix" data-v="' + l.id + '">ปลดล็อก ให้ระบบจัดเอง</button></div>';
   h += (l.external ? garageCard(l) : '') + wkOnlyNote(l) + dhSummary(l) + (l.external ? '' : exToolsHtml(l) + exCardHtml(l)) + helpCard(l) + linkCard(l);
   var pv = UI.preview || 'annex';
@@ -8917,6 +8918,7 @@ var ACT = {
   mFix: function(t){ var v = t.dataset.v.split('|'), l = list(v[0]), p = l && l.people.find(function(x){ return x.id === v[1]; }), m = masterMap()[v.slice(2).join('|')]; if (!p || !m) return;
     showConfirm('แก้ "' + pLabel(p) + '" เป็น "' + mLabel(m) + '" ตามทะเบียน? (รายการงดเวรของชื่อเดิมจะย้ายตามให้)', function(){ var ok = DE.personKey(p); p.rank = baseRank(m.rank); p.name = m.name; p.surname = m.surname; var nk = DE.personKey(p);
       S.exemptions.forEach(function(e){ if (e.key === ok) { e.key = nk; e.label = pLabel(p); } }); S.tokens.forEach(function(x){ if (x.key === ok) x.key = nk; }); if (S.phones && S.phones[ok]) { S.phones[nk] = S.phones[ok]; delete S.phones[ok]; } save(); render(); }); },
+  applyDec69: function(){ showConfirm('ตั้งเวรเดือน ธ.ค. ๖๙ ใหม่ทุกผนวก ให้ตรงฉบับล่าสุด (ฐาน ๓ ธ.ค. + งดเวรครูฝึก ๑๑ นาย + ผนวก ด + น้ำมนต์)?\n\nวันเข้าเวร/รายชื่อ/งดเวรของเดือนนี้ที่ท่านแก้เองเพิ่มภายหลังจะถูกแทนที่ ระบบจะบันทึกขึ้น Drive ทันที', function(){ delete S.pdf0812d; migrate(); S.supRep && (S.supRep.seen = false); save(); gSave(true); render(); toast('✓ ตั้งเวร ธ.ค. ๖๙ ตามฉบับล่าสุดแล้ว'); }); },
   unfix: function(t){ showConfirm('ปลดล็อกตารางตามไฟล์ของบัญชีนี้ ให้ระบบจัดเวรเองตามลำดับ?', function(){ delete ((S.fixed || {})[ym()] || {})[t.dataset.v]; save(); render(); }); },
   newsReload: function(){ loadNews(true); render(); },
   newsMore: function(){ UI.newsAll = !UI.newsAll; render(); },
