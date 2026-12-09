@@ -1507,7 +1507,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.12.09-1140';
+var APP_VER = '2569.12.09-1155';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -2004,6 +2004,7 @@ function migrate(){
       if (rF.added) rowsF.unshift(['เพิ่มรายการงดเวร', 'ครูฝึกพลซุ่มยิง ๑๔–๒๕ ธ.ค. ๖๙', T(rF.added) + ' นาย']);
       if (rowsF.length) { if (S.supRep && S.supRep.rows) { S.supRep.rows = S.supRep.rows.concat(rowsF); S.supRep.seen = false; } else S.supRep = { rows: rowsF, seen: false, title: '📄 ปรับเวร ธ.ค. ๖๙ ตามงดเวรครูฝึกพลซุ่มยิง ๑๔–๒๕ ธ.ค.', cols: ['รายการ', 'ผนวก', 'รายละเอียด'] }; }
     } } catch (e) {}
+  try { decGuard(); } catch (e) {}
   try { if (!S.lk2130) { S.lk2130 = 1; var lkE = S.lists.find(function(l){ return l.short === 'ตะวันออก'; }), lkA = S.lists.find(function(l){ return l.short === 'นายยาม'; }), lkB = S.lists.find(function(l){ return l.short === 'ผช.นายาม' || l.short === 'ผช.นายยาม'; });
     if (lkE && lkA && lkB && !lkE.link) { lkE.link = { src: [lkA.id, lkB.id], ym: '2026-11', from: 8, to: 30 }; lkE.footer = String(lkE.footer || '').replace(/ในระหว่างวันที่ ๑๘ - ๓๐ ก\.ย\. ๖๙\s*อีก ๑ จุด/, 'ในระหว่างวันที่ ๘ - ๓๐ พ.ย. ๖๙ อีก ๑ จุด'); } } } catch (e) {}
   S.edits = S.edits || {};
@@ -4880,6 +4881,33 @@ function applyBase0812(){
   trainers.forEach(function(np){ S.exemptions.push({ id: uid('e'), key: DE.personKey(np), label: pLabel(np), from: '2026-12-14', to: '2026-12-25', reason: 'ครูฝึก หลักสูตรพลซุ่มยิง ฉก.ตาพระยา ตั้งแต่ ๑๔ - ๒๕ ธ.ค. ๖๙', hid: true, buf: true }); });
   delete S.supPre; delete S.rotPending; S.revPend = MK;
   return done;
+}
+function decGuard(){
+  /* ทำงานทุกครั้งที่โหลด/ซิงก์: ให้ธ.ค.๖๙ งดครูฝึกครบ + ล็อกวัน + สลับวันชน */
+  var MK = '2026-12', y0 = S.y, m0 = S.m, rows = [], added = 0;
+  var td = new Date(); if (td.getFullYear() > 2027 || (td.getFullYear() === 2027 && td.getMonth() > 0)) return;
+  try { var snapA = JSON.stringify(S.exemptions || []); added = ensureMemoEx(); } catch (e) {}
+  var need = added > 0;
+  if (!need) {
+    try { var EXq = (S.y = 2026, S.m = 12, effEx()); S.y = y0; S.m = m0;
+      var tdd = (td.getFullYear() === 2026 && td.getMonth() === 11) ? td.getDate() + 1 : 1;
+      (S.lists || []).forEach(function(l){ var F = ((S.fixed || {})[MK] || {})[l.id]; if (!F) return;
+        for (var d = tdd; d <= 31; d++) { var k = F[d]; if (!k) continue; var iso = '2026-12-' + (d < 10 ? '0' : '') + d;
+          if (EXq.some(function(e){ return e.key === k && e.from <= iso && (!e.to || iso <= e.to); })) { need = true; return; } } });
+    } catch (e) { S.y = y0; S.m = m0; }
+  }
+  if (!need) return;
+  S.y = 2026; S.m = 12;
+  try {
+    try { compute(); } catch (e) {}
+    S.fixedLock = S.fixedLock || {}; S.fixedLock[MK] = S.fixedLock[MK] || {};
+    S.fixedAuto = S.fixedAuto || {}; S.fixedAuto[MK] = S.fixedAuto[MK] || {};
+    (S.lists || []).forEach(function(l){ if (((S.fixed || {})[MK] || {})[l.id]) { S.fixedLock[MK][l.id] = 1; delete S.fixedAuto[MK][l.id]; } });
+    var rF = fixExemptConflicts();
+    rows = rF.changes.map(function(t){ return ['สลับเวรตามงดเวรครูฝึก', t.split(' วันที่ ')[0], t]; }).concat(rF.left.map(function(t){ return ['⚠ หาคนสลับไม่ได้', t.split(' วันที่ ')[0], t]; }));
+    if (added || rF.added) rows.unshift(['เพิ่มรายการงดเวร', 'ครูฝึกพลซุ่มยิง ๑๔–๒๕ ธ.ค. ๖๙', T(added + rF.added) + ' นาย']);
+    if (rows.length) { if (S.supRep && S.supRep.rows) { S.supRep.rows = S.supRep.rows.concat(rows); S.supRep.seen = false; } else S.supRep = { rows: rows, seen: false, title: '📄 ปรับเวร ธ.ค. ๖๙ ตามงดเวรครูฝึกพลซุ่มยิง ๑๔–๒๕ ธ.ค.', cols: ['รายการ', 'ผนวก', 'รายละเอียด'] }; }
+  } catch (e) {} finally { S.y = y0; S.m = m0; }
 }
 function showConfirm(msg, ok){
   UI._ok = ok;
