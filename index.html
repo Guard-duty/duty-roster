@@ -1507,7 +1507,7 @@ var SEED = {"v": 7, "unit": "รร.สพศ.ศสพ.", "y": 2026, "m": 11, "
 var LS = 'dutyRoster.v1';
 var S, UI = { tab: 'home', listId: null, editDay: null, exFilter: 'month', parsed: [], setListId: null, printSel: null };
 var inFrame = (function(){ try { return window.self !== window.top; } catch (e) { return true; } })();
-var APP_VER = '2569.12.09-1110';
+var APP_VER = '2569.12.09-1125';
 var GMODE = !!(typeof google !== 'undefined' && google.script && google.script.run);
 if (GMODE) inFrame = false;
 function gcall(fn){ var args = [].slice.call(arguments, 1); return new Promise(function(res, rej){ var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
@@ -4802,6 +4802,12 @@ function ensureMemoEx(){
     if (has) return;
     S.exemptions.push({ id: uid('e'), key: k, label: pLabel(p), from: '2026-12-14', to: '2026-12-25', reason: 'ครูฝึก หลักสูตรพลซุ่มยิง ฉก.ตาพระยา ตั้งแต่ ๑๔ - ๒๕ ธ.ค. ๖๙', hid: /ซุ่มยิง/.test(p.note || ''), buf: true }); added++;
   });
+  (S.lists || []).forEach(function(L){ (L.people || []).forEach(function(p){
+    if (!/ครูฝึก[^/]*พลซุ่มยิง/.test(p.note || '')) return; var k = DE.personKey(p);
+    var has = S.exemptions.some(function(e){ return e.key === k && e.from <= '2026-12-25' && (!e.to || e.to >= '2026-12-14') && /ซุ่มยิง|ครูฝึก/.test(e.reason || ''); });
+    if (has) return;
+    S.exemptions.push({ id: uid('e'), key: k, label: pLabel(p), from: '2026-12-14', to: '2026-12-25', reason: 'ครูฝึก หลักสูตรพลซุ่มยิง ฉก.ตาพระยา ตั้งแต่ ๑๔ - ๒๕ ธ.ค. ๖๙', hid: true, buf: true }); added++;
+  }); });
   return added;
 }
 function fixExemptConflicts(){
